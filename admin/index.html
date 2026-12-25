@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" data-root="../">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // The address /admin works too, not only /admin/
+      if (location.pathname.endsWith("/admin")) location.replace(location.pathname + "/index.html");
+      // Nobody can show this page inside another website
+      if (top !== self) document.documentElement.remove();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Clinic Admin</title>
+    <link rel="icon" href="../images/Logo/tooth.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="admin.css" />
+    <script src="../data/content.js"></script>
+    <script src="../data/translations.js"></script>
+    <script src="../data/supabase.js"></script>
+    <script src="supabase-library.js"></script>
+  </head>
+  <body>
+    <!-- ========== LOGIN PAGE ========== -->
+    <main class="login" id="loginPage" hidden>
+      <form class="login-card" id="loginForm">
+        <img class="login-logo" src="../images/Logo/L1.png" width="619" height="209" alt="Qualitooth" />
+        <h1 id="loginTitle">Admin login</h1>
+        <p id="loginText"></p>
+        <label id="emailField" hidden>
+          Email
+          <input id="email" type="email" autocomplete="username" />
+        </label>
+        <label id="passwordField">
+          <span id="passwordLabel">Password</span>
+          <input id="password" type="password" required autocomplete="current-password" />
+        </label>
+        <label id="repeatField" hidden>
+          Repeat password
+          <input id="passwordRepeat" type="password" autocomplete="new-password" />
+        </label>
+        <p class="error" id="loginError" role="alert"></p>
+        <button class="button main" id="loginSubmit">Log in</button>
+        <p class="hint" id="loginHint"></p>
+      </form>
+    </main>
+
+    <!-- ========== ADMIN PAGE ========== -->
+    <div class="admin" id="adminPage" hidden>
+      <aside>
+        <strong class="brand" id="brand"></strong>
+        <nav id="menu" aria-label="Admin menu">
+          <button data-page="bookings">
+            Bookings
+            <span id="bookingBadge" hidden></span>
+          </button>
+          <button data-page="services">Services and prices</button>
+          <button data-page="packages">Packages</button>
+          <button data-page="team">Doctors and dentists</button>
+          <button data-page="contact">Contact details</button>
+          <button data-page="text">Text on the pages</button>
+          <button data-page="account">Password</button>
+        </nav>
+        <div class="aside-bottom">
+          <a id="viewSite" href="../index.html" target="_blank" rel="noopener">View website</a>
+          <button id="logout">Log out</button>
+        </div>
+      </aside>
+
+      <div class="work">
+        <p class="trial" id="trialNote" hidden></p>
+        <header>
+          <h1 id="pageTitle"></h1>
+          <span class="state" id="saveState" role="status"></span>
+          <button class="button preview-button" id="previewButton">Preview</button>
+          <button class="button" id="discard">Undo changes</button>
+          <button class="button main" id="save">Save to website</button>
+        </header>
+        <div class="columns">
+          <section id="page"></section>
+          <section class="preview" id="preview" aria-label="Live preview">
+            <div class="preview-bar">
+              <b>Live preview</b>
+              <button data-preview-lang="km" lang="km" aria-pressed="false">ខ្មែរ</button>
+              <button data-preview-lang="en" aria-pressed="true">English</button>
+              <button data-preview-lang="zh" lang="zh-Hans" aria-pressed="false">中文</button>
+            </div>
+            <div class="preview-bar">
+              <b></b>
+              <button data-size="1280" aria-pressed="true">Computer</button>
+              <button data-size="390" aria-pressed="false">Phone</button>
+              <button class="preview-close" id="previewClose">Close</button>
+            </div>
+            <div class="preview-window" id="previewWindow">
+              <iframe id="previewFrame" title="Website preview"></iframe>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== POP-UPS ========== -->
+    <dialog id="editPopup" aria-label="Edit"></dialog>
+    <dialog id="picturePopup" aria-label="Choose a picture"></dialog>
+    <dialog id="questionPopup" aria-label="Please confirm"></dialog>
+    <div id="message" role="status" popover="manual"></div>
+
+    <script src="admin.js"></script>
+  </body>
+</html>

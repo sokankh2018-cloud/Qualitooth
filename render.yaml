@@ -1,0 +1,17 @@
+# Settings for Render. Render reads this file from your GitHub.
+services:
+  - type: web
+    name: qualitooth
+    runtime: static
+    buildCommand: bash build.sh
+    staticPublishPath: ./public
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

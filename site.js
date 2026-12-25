@@ -1,0 +1,722 @@
+/* How the website works. To change words, prices or doctors, use the admin page
+   (admin/index.html). Without a database, the words come from data/content.js.
+   Each page says which one it is with <body data-page="...">. */
+const PAGE_TITLE = document.title;
+const CLINIC_NAME = window.SITE.name;
+
+// Remembers small things in this browser, when the browser allows it
+const memory = {
+  get(store, key) { try { return store().getItem(key); } catch { return null; } },
+  set(store, key, value) { try { store().setItem(key, value); return true; } catch { return false; } },
+};
+const local = () => localStorage;
+const tab = () => sessionStorage;
+
+let drawing; // the listeners of the page that is shown now
+
+/* Makes the whole page. "preview" is only used inside the admin page. */
+function drawSite(content, preview) {
+  drawing?.abort();
+  drawing = new AbortController();
+  const { signal } = drawing;
+  const { name, contact, home, services, texts } = content;
+  // An empty group is not shown
+  const packageGroups = content.packageGroups.filter((group) => group.packages.length);
+  const team = content.team.filter((group) => group.people.length);
+  const page = document.body.dataset.page;
+
+  /* ---------- Small helpers ---------- */
+  // Makes text safe to put inside the page
+  const safe = (text) => String(text).replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
+  const list = (items, draw) => items.map(draw).join("");
+
+  /* ---------- Languages ----------
+     A text from the admin page has all languages: { en: "", km: "", zh: "" }.
+     A text from data/content.js is only English: its Khmer and Chinese words are
+     in data/translations.js. The visitor's choice is kept for the next page. */
+  const languages = {
+    km: { label: "ខ្មែរ", html: "km", map: "km" },
+    en: { label: "English", html: "en", map: "en" },
+    zh: { label: "中文", html: "zh-Hans", map: "zh-CN" },
+  };
+  const address = new URL(location.href);
+  const asked = [preview?.lang, address.searchParams.get("lang"), memory.get(local, "language")];
+  const lang = asked.find((code) => Object.hasOwn(languages, code || "")) || "en";
+  const remembered = preview ? true : memory.set(local, "language", lang);
+
+  // en: the English words, or another language when there is no English
+  const en = (text) => (text && typeof text === "object" ? text.en || text.km || text.zh || "" : text || "");
+  // t: the words in the visitor's language. say: the same, safe to put inside the page
+  const words = window.TRANSLATIONS || {};
+  const t = (any, fill = {}) => {
+    const english = en(any);
+    const text = any?.[lang] || (Object.hasOwn(words, english) && words[english][lang]) || english;
+    return text.replace(/\{(\w+)\}/g, (all, key) => fill[key] ?? all);
+  };
+  const say = (english, fill) => safe(t(english, fill));
+  const gap = lang === "zh" ? "" : " "; // Chinese has no space between sentences
+  const fullStop = { en: ".", km: "។", zh: "。" }[lang];
+  const clinic = t(name);
+  const priceWords = (price) => {
+    const from = price.match(/^from (.+)$/i);
+    const range = price.match(/^(.+) to (.+)$/i);
+    if (from) return say("From {price}", { price: from[1] });
+    if (range) return say("{low} to {high}", { low: range[1], high: range[2] });
+    return say(price);
+  };
+
+  document.documentElement.lang = languages[lang].html;
+  document.title = PAGE_TITLE.split(" | ").map((part) => (part === CLINIC_NAME ? clinic : t(part))).join(" | ");
+  const digits = (text) => text.replace(/[^\d+]/g, "");
+  // Only the name, also when the whole link was written
+  const username = (text) => text.trim().replace(/^(https?:\/\/)?(www\.)?(m\.me|t\.me|facebook\.com)\//i, "").replace(/^@/, "");
+  const webLink = (text) => (/^https?:\/\//i.test(text) ? text : `https://${text}`);
+  const allPackages = packageGroups.flatMap((group) => group.packages);
+
+  const serviceLink = (service) => `services.html#${service.id}`;
+  const packageLink = (item) => `packages.html#${item.id}`;
+  // The menu heading already says "Packages", so "Single Package" is just "Single" there
+  const menuName = (item) => t(item.name).replace(/ Package$|^កញ្ចប់|套餐/, "").trim() || t(item.name);
+  const teamLink = (group) => `about.html#${group.id}`;
+  const bookLink = (choice) => `booking.html?for=${encodeURIComponent(choice)}`;
+
+  const chevron = `<svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>`;
+  const priceHtml = (price) => (price ? `<b>${priceWords(price)}</b>` : `<span class="ask">${say("Ask us")}</span>`);
+
+  /* ---------- Menu bar ---------- */
+  const current = (...pages) => (pages.includes(page) ? "current" : "");
+  const here = (...pages) => (pages.includes(page) ? 'aria-current="page"' : "");
+
+  const header = `
+    <a class="skip" href="#main">${say("Skip to content")}</a>
+    <header class="bar">
+      <a class="logo" href="index.html"><img src="images/Logo/L1.png" width="619" height="209" alt="${say("{name}, home", { name: clinic })}"></a>
+      <button class="menu-button" aria-expanded="false" aria-controls="menu" aria-label="${say("Menu")}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="l1" d="M4 8h16"/><path class="l2" d="M4 16h16"/></svg>
+      </button>
+      <nav id="menu" aria-label="${say("Main")}">
+        <div class="item has-drop ${current("services", "packages")}">
+          <button class="top" aria-expanded="false" aria-controls="drop-care">${say("Dental Care")} ${chevron}</button>
+          <div class="drop drop-wide" id="drop-care">
+            <div>
+              <a class="drop-title" href="services.html" ${here("services")}>${say("Our Service & Price List")}</a>
+              ${list(services, (service) => `<a href="${serviceLink(service)}">${say(service.name)}</a>`)}
+            </div>
+            <div>
+              <a class="drop-title" href="packages.html" ${here("packages")}>${say("Packages")}</a>
+              <div class="drop-columns">
+                ${list(allPackages, (item) => `<a href="${packageLink(item)}">${safe(menuName(item))}</a>`)}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="item has-drop ${current("about")}">
+          <button class="top" aria-expanded="false" aria-controls="drop-about">${say("About Us")} ${chevron}</button>
+          <div class="drop" id="drop-about">
+            ${list(team, (group) => `<a href="${teamLink(group)}">${say(group.name)}</a>`)}
+          </div>
+        </div>
+        <div class="item ${current("contact")}"><a class="top" href="contact.html" ${here("contact")}>${say("Contact Us")}</a></div>
+        <div class="item ${current("maps")}"><a class="top" href="maps.html" ${here("maps")}>${say("Maps")}</a></div>
+        <a class="button book" href="booking.html" ${here("booking")}>${say("Book Appointment")}</a>
+      </nav>
+      <div class="item has-drop lang">
+        <button class="top" aria-expanded="false" aria-controls="drop-lang" aria-label="${say("Language")}: ${languages[lang].label}">
+          <svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>
+          <span lang="${languages[lang].html}">${languages[lang].label}</span> ${chevron}
+        </button>
+        <div class="drop" id="drop-lang">
+          ${list(Object.entries(languages), ([code, { label, html }]) => `<button data-lang="${code}" lang="${html}" ${code === lang ? 'aria-current="true"' : ""}>${label}</button>`)}
+        </div>
+      </div>
+    </header>`;
+
+  /* ---------- Contact details, used on several pages ---------- */
+  const channels = [
+    contact.phone && { label: "Phone", text: contact.phone, link: `tel:${digits(contact.phone)}` },
+    contact.whatsapp && { label: "WhatsApp", text: `+${digits(contact.whatsapp).replace("+", "")}`, link: `https://wa.me/${digits(contact.whatsapp).replace("+", "")}` },
+    contact.telegram && { label: "Telegram", text: `@${username(contact.telegram)}`, link: `https://t.me/${encodeURIComponent(username(contact.telegram))}` },
+    contact.email && { label: "Email", text: contact.email, link: `mailto:${contact.email}` },
+    contact.facebook && { label: "Facebook", text: t("Open our page"), link: webLink(contact.facebook) },
+  ].filter(Boolean);
+  const soon = `<span class="soon">${say("Coming soon")}</span>`;
+
+  const channelsHtml = channels.length
+    ? list(channels, (c) => `<div><dt>${say(c.label)}</dt><dd><a href="${safe(c.link)}">${safe(c.text)}</a></dd></div>`)
+    : `<div><dt>${say("Phone")}</dt><dd>${soon}</dd></div>`;
+  const hoursHtml = contact.hours.length
+    ? list(contact.hours, (row) => `<span class="hours"><span>${say(row.days)}</span><span>${say(row.time)}</span></span>`)
+    : soon;
+  const addressHtml = en(contact.address) ? say(contact.address) : soon;
+  const detailsHtml = `
+    <dl class="details">
+      ${channelsHtml}
+      <div><dt>${say("Opening hours")}</dt><dd>${hoursHtml}</dd></div>
+      <div><dt>${say("Address")}</dt><dd>${addressHtml}</dd></div>
+    </dl>`;
+
+  const place = contact.map || en(contact.address);
+  const mapHtml = place
+    ? `<iframe class="map" title="${say("Map to {name}", { name: clinic })}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(place)}&hl=${languages[lang].map}&output=embed"></iframe>`
+    : `<div class="map map-empty"><img src="images/Logo/tooth.svg" alt=""><p>${say("Our map is coming soon.")}</p></div>`;
+
+  /* ---------- Parts of pages ---------- */
+  const top = (title, text) => `
+    <section class="page-top"><div class="wrap">
+      <h1>${title}</h1><p>${text}</p>
+    </div></section>`;
+
+  const personHtml = (person) => `
+    <li class="person">
+      <span class="photo">${
+        person.photo ? `<img src="${safe(person.photo)}" alt="" loading="lazy">` : `<img class="no-photo" src="images/Logo/tooth.svg" alt="">`
+      }</span>
+      <b>${say(person.name)}</b>
+      <span>${say(person.position)}</span>
+    </li>`;
+
+  const bookingStrip = `
+    <section class="wrap"><div class="strip">
+      <div><h2>${say(texts.readyTitle)}</h2><p>${say(texts.readyText)}</p></div>
+      <a class="button light" href="booking.html">${say("Book Appointment")}</a>
+    </div></section>`;
+
+  /* ---------- Page parts ----------
+     Each part is written once here. It is shown on its own page and on the
+     long home page. "h" is the size of the heading: h2, h3, h4... */
+  const intros = {
+    services: [say("Our Service & Price List"), say(texts.services)],
+    packages: [say("Package"), say(texts.packages)],
+    about: [say("About Us"), say(texts.about, { name: clinic })],
+    contact: [say("Contact Us"), say(texts.contact)],
+    maps: [say("Maps"), say(texts.maps, { name: clinic })],
+    booking: [say("Book Appointment"), say(texts.booking)],
+  };
+
+  const servicesHtml = (h) => `
+        <nav class="jump" aria-label="${say("Services")}">${list(services, (s) => `<a href="#${s.id}">${say(s.name)}</a>`)}</nav>
+        ${list(services, (service) => `
+          <section class="service" id="${service.id}">
+            <div>
+              <${h}>${say(service.name)}</${h}>${page === "home" ? `<p class="lead">${say(service.short)}</p>` : ""}<p>${say(service.text)}</p>
+              <a class="button" href="${bookLink(en(service.name))}">${say("Book {what}", { what: t(service.name) })}</a>
+            </div>
+            <table>
+              <thead><tr><th scope="col">${say("Treatment")}</th><th scope="col">${say("Price")}</th></tr></thead>
+              <tbody>${list(service.prices, (row) => `<tr><td>${say(row.name)}</td><td>${priceHtml(row.price)}</td></tr>`)}</tbody>
+            </table>
+          </section>`)}`;
+
+  const packagesHtml = (h, small) => list(packageGroups, (group) => `
+          <section class="package-group">
+            <${h}>${say(group.title)}</${h}>
+            <ul class="packages">
+              ${list(group.packages, (item) => `
+                <li class="package" id="${item.id}">
+                  <${small}>${say(item.name)}</${small}>
+                  <p>${say(item.text)}</p>
+                  ${
+                    item.includes.length
+                      ? `<ul class="includes">${list(item.includes, (thing) => `<li>${say(thing)}</li>`)}</ul>`
+                      : `<p class="soon">${say("Ask us what is included.")}</p>`
+                  }
+                  <div class="package-foot">
+                    <span class="package-price">${item.price ? priceWords(item.price) : say("Ask for price")}</span>
+                    <a class="button small" href="${bookLink(en(item.name))}" aria-label="${say("Book {what}", { what: t(item.name) })}">${say("Book")}</a>
+                  </div>
+                </li>`)}
+            </ul>
+          </section>`);
+
+  const teamHtml = (h) => list(team, (group) => `
+          <section class="team" id="${group.id}">
+            <${h}>${say(group.name)}</${h}><p>${say(group.text)}</p>
+            <ul class="people">${list(group.people, personHtml)}</ul>
+          </section>`);
+
+  const contactHtml = (h, bookingPage, mapsPage) => `
+        <div><${h}>${say("How to reach us")}</${h}>${detailsHtml}</div>
+        <div class="card"><${h}>${say(texts.visitTitle)}</${h}><p>${say(texts.visitText)}</p>
+          <div class="buttons"><a class="button" href="${bookingPage}">${say("Book Appointment")}</a><a class="button line-dark" href="${mapsPage}">${say("Open the map")}</a></div>
+        </div>`;
+
+  const mapsHtml = `
+        ${mapHtml}
+        <div class="map-foot"><p><b>${say("Address")}</b><br>${addressHtml}</p>
+          ${place ? `<a class="button" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}">${say("Get directions")}</a>` : ""}
+        </div>`;
+
+  const sendLabel = say(canSendBookings ? "Send request" : "Continue");
+  const formHtml = `
+        <form id="bookingForm" class="card">
+          <label>${say("Your name")}<input name="name" required maxlength="100" autocomplete="name"></label>
+          <label>${say("Phone number")}<input name="phone" type="tel" required maxlength="40" autocomplete="tel"></label>
+          <label class="full">${say("What do you need?")}
+            <select name="service" required>
+              <option value="">${say("Please choose")}</option>
+              <optgroup label="${say("Service")}">${list(services, (s) => `<option value="${safe(en(s.name))}">${say(s.name)}</option>`)}</optgroup>
+              <optgroup label="${say("Package")}">${list(allPackages, (p) => `<option value="${safe(en(p.name))}">${say(p.name)}</option>`)}</optgroup>
+              <option value="I am not sure">${say("I am not sure")}</option>
+            </select></label>
+          <label>${say("Day")}<input name="date" type="date" required></label>
+          <label>${say("Time")}<input name="time" type="time" required></label>
+          <label class="full">${say("Anything we should know? (optional)")}<textarea name="note" maxlength="500"></textarea></label>
+          <button class="button full">${sendLabel}</button>
+        </form>`;
+  const popupHtml = `<dialog id="sendPopup" aria-labelledby="sendTitle"></dialog>`;
+
+  /* ---------- Pages ---------- */
+  const pages = {
+    // The long home page: the banner, then every page in the order of the menu
+    home: () => `
+      <section class="hero"><div class="wrap hero-stage">
+        <div class="hero-big" aria-hidden="true">${safe(home.big)}</div>
+        <h1><small>${say(home.small)}</small> ${say(home.title)}</h1>
+        <i class="hero-shadow shadow-left"></i>
+        <i class="hero-shadow shadow-right"></i>
+        <img class="hero-image" src="${safe(home.image)}" alt="" fetchpriority="high">
+        <div class="buttons">
+          <a class="button light" href="booking.html">${say("Book Appointment")}</a>
+          <a class="button line" href="services.html">${say("See prices")}</a>
+        </div>
+        <p class="hero-note"><b>${say(home.noteTitle)}</b> ${say(home.text)}</p>
+      </div></section>
+
+      <section class="long tone-care" id="dental-care">
+        <div class="wrap long-part">
+          <div class="intro"><h2>${say("Dental Care")}</h2><p><b>${say(home.welcomeTitle)}${fullStop}</b>${gap}${say(home.welcome)}</p></div>
+          <div class="intro long-sub" id="services"><h3>${intros.services[0]}</h3><p>${intros.services[1]}</p></div>
+          ${servicesHtml("h4")}
+        </div>
+        <div class="tone-packages" id="packages"><div class="wrap long-part">
+          <div class="intro"><h3>${say("Packages")}</h3><p>${say(texts.packagesLead)}${gap}${intros.packages[1]}</p></div>
+          ${packagesHtml("h4", "h5")}
+        </div></div>
+      </section>
+
+      <section class="long dark tone-about" id="about"><div class="wrap long-part">
+        <div class="intro"><h2>${intros.about[0]}</h2><p><b>${say(texts.aboutLead)}${fullStop}</b>${gap}${intros.about[1]}</p></div>
+        ${teamHtml("h3")}
+      </div></section>
+
+      <section class="long tone-contact" id="contact"><div class="wrap long-part">
+        <div class="intro"><h2>${intros.contact[0]}</h2><p>${intros.contact[1]}</p></div>
+        <div class="two">${contactHtml("h3", "#booking", "#maps")}</div>
+      </div></section>
+
+      <section class="long dark tone-maps" id="maps"><div class="wrap long-part">
+        <div class="intro"><h2>${intros.maps[0]}</h2><p>${intros.maps[1]}</p></div>
+        ${mapsHtml}
+      </div></section>
+
+      <section class="long tone-booking" id="booking"><div class="wrap long-part two">
+        <div class="intro"><h2>${intros.booking[0]}</h2><p><b>${say(texts.readyTitle)}</b> ${say(texts.readyText)}</p><p>${intros.booking[1]}</p>
+          <p><b>${say("Prefer to talk?")}</b> <a class="text-link" href="#contact">${say("See how to reach us")}</a></p>
+        </div>
+        ${formHtml}
+      </div></section>
+      ${popupHtml}`,
+
+    services: () => `
+      ${top(...intros.services)}
+      <div class="wrap">${servicesHtml("h2")}</div>
+      ${bookingStrip}`,
+
+    packages: () => `
+      ${top(...intros.packages)}
+      <div class="wrap">${packagesHtml("h2", "h3")}</div>`,
+
+    about: () => `
+      ${top(...intros.about)}
+      <div class="wrap">${teamHtml("h2")}</div>
+      ${bookingStrip}`,
+
+    contact: () => `
+      ${top(...intros.contact)}
+      <div class="wrap section two">${contactHtml("h2", "booking.html", "maps.html")}</div>`,
+
+    maps: () => `
+      ${top(...intros.maps)}
+      <div class="wrap section">${mapsHtml}</div>`,
+
+    booking: () => `
+      ${top(...intros.booking)}
+      <div class="wrap section two">
+        ${formHtml}
+        <div><h2>${say("Prefer to talk?")}</h2>${detailsHtml}</div>
+      </div>
+      ${popupHtml}`,
+  };
+
+  /* ---------- Footer ----------
+     Messenger, Telegram and Phone come from the contact details.
+     An empty one shows "Coming soon" and is not a link. */
+  const socials = [
+    {
+      label: "Messenger",
+      text: t("Chat with us"),
+      link: contact.messenger && `https://m.me/${encodeURIComponent(username(contact.messenger))}`,
+      icon: `<path fill-rule="evenodd" d="M12 2C6.400 2 2 6.100 2 11.500c0 2.900 1.200 5.400 3.300 7.100V22l3.100-1.700c1.100.3 2.300.5 3.600.5 5.600 0 10-4.100 10-9.400S17.600 2 12 2Zm-6 12 5.200-5.500 2.700 2.700L18 8.500 12.900 14l-2.700-2.700L6 14Z"/>`,
+    },
+    {
+      label: "Telegram",
+      text: t("Chat with us"),
+      link: contact.telegram && `https://t.me/${encodeURIComponent(username(contact.telegram))}`,
+      icon: `<path d="M21.500 3.200 2.300 10.700c-.8.3-.8 1.400 0 1.700l4.700 1.600L18 6.800l-8.600 8.500-.3 4.600c0 .7.8 1 1.300.5l2.600-2.500 4.600 3.400c.6.400 1.400.1 1.500-.6L22.800 4.300c.2-.8-.6-1.400-1.300-1.100Z"/>`,
+    },
+    {
+      label: "Phone",
+      text: contact.phone,
+      link: contact.phone && `tel:${digits(contact.phone)}`,
+      icon: `<path d="M6.600 10.800a15.100 15.100 0 0 0 6.600 6.600l2.200-2.200c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1l-2.300 2.200Z"/>`,
+    },
+  ];
+  const socialHtml = ({ label, text, link, icon }) => {
+    const inside = `<i><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i><span><b>${say(label)}</b>${link ? safe(text) : say("Coming soon")}</span>`;
+    if (!link) return `<li><span class="social">${inside}</span></li>`;
+    const newTab = link.startsWith("https") ? 'target="_blank" rel="noopener"' : "";
+    return `<li><a class="social" href="${safe(link)}" ${newTab}>${inside}</a></li>`;
+  };
+
+  const footer = `
+    <footer><div class="wrap foot">
+      <a class="foot-logo" href="index.html"><img src="images/Logo/L3.png" width="377" height="349" alt="${say("{name}, home", { name: clinic })}"></a>
+      <ul class="socials" aria-label="${say("Contact")}">${list(socials, socialHtml)}</ul>
+      <small>© ${new Date().getFullYear()} ${safe(clinic)}</small>
+    </div></footer>`;
+
+  const html = `${header}<main id="main">${pages[page]()}</main>${footer}`;
+  document.querySelectorAll("body > :is(.skip, .bar, main, footer)").forEach((part) => part.remove());
+  document.body.insertAdjacentHTML("afterbegin", html);
+
+  // Opened from a folder, some browsers do not share the choice between pages:
+  // then the links carry it, for example about.html?lang=km
+  if (location.protocol === "file:" || !remembered) {
+    document.querySelectorAll('a[href*=".html"]').forEach((link) => {
+      const url = new URL(link.href);
+      url.searchParams.set("lang", lang);
+      link.href = url.href;
+    });
+  }
+
+  /* ---------- Menu: mouse, touch and keyboard ---------- */
+  const bar = document.querySelector(".bar");
+  const menuButton = document.querySelector(".menu-button");
+  const drops = [...document.querySelectorAll(".has-drop")];
+  const isPhone = window.matchMedia("(max-width: 960px)");
+  const hasMouse = window.matchMedia("(hover: hover)");
+
+  function setDrop(item, open) {
+    item.classList.toggle("open", open);
+    item.querySelector(".top").setAttribute("aria-expanded", open);
+  }
+  const closeDrops = (except) => drops.forEach((item) => item !== except && setDrop(item, false));
+  function setMenu(open) {
+    bar.classList.toggle("menu-open", open);
+    menuButton.setAttribute("aria-expanded", open);
+    closeDrops();
+  }
+
+  menuButton.onclick = () => setMenu(!bar.classList.contains("menu-open"));
+  drops.forEach((item) => {
+    let openedByMouse = 0;
+    let closing;
+    item.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "mouse" || isPhone.matches || !hasMouse.matches) return;
+      clearTimeout(closing);
+      if (!item.classList.contains("open")) openedByMouse = Date.now();
+      closeDrops(item);
+      setDrop(item, true);
+    });
+    item.addEventListener("pointerleave", (event) => {
+      if (event.pointerType !== "mouse" || isPhone.matches) return;
+      closing = setTimeout(() => setDrop(item, false), 180);
+    });
+    item.querySelector(".top").onclick = () => {
+      // On a phone the language list and the menu are not open at the same time
+      if (item.matches(".lang") && bar.classList.contains("menu-open")) setMenu(false);
+      // The mouse just opened it: the same click must not close it again
+      if (Date.now() - openedByMouse < 400) return;
+      closeDrops(item);
+      setDrop(item, !item.classList.contains("open"));
+    };
+    item.addEventListener("focusout", (event) => {
+      if (!isPhone.matches && event.relatedTarget && !item.contains(event.relatedTarget)) setDrop(item, false);
+    });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const open = drops.find((item) => item.classList.contains("open"));
+    if (open) {
+      setDrop(open, false);
+      open.querySelector(".top").focus();
+    } else if (bar.classList.contains("menu-open")) {
+      setMenu(false);
+      menuButton.focus();
+    }
+  }, { signal });
+  document.addEventListener("click", (event) => {
+    if (!bar.contains(event.target) || event.target.closest(".drop a")) setMenu(false);
+  }, { signal });
+  isPhone.addEventListener("change", () => setMenu(false), { signal });
+
+  /* ---------- Change the language ----------
+     The page loads again in the new language, at the same place, and keeps
+     what the visitor already typed in the booking form. */
+  const parts = () => [...document.querySelectorAll("main section, main .intro, footer")];
+  document.querySelectorAll("[data-lang]").forEach((button) => {
+    button.onclick = () => {
+      const code = button.dataset.lang;
+      if (code === lang) return closeDrops();
+      if (preview) return parent.postMessage({ type: "qualitooth-language", lang: code }, "*");
+      const middle = innerHeight / 3;
+      const seen = parts().findLastIndex((part) => part.getBoundingClientRect().top <= middle);
+      const typed = document.getElementById("bookingForm");
+      memory.set(tab, "languageChange", JSON.stringify({
+        part: scrollY < 40 ? -1 : seen,
+        top: seen < 0 ? 0 : parts()[seen].getBoundingClientRect().top,
+        form: typed ? Object.fromEntries(new FormData(typed)) : {},
+      }));
+      const saved = memory.set(local, "language", code);
+      history.scrollRestoration = "manual";
+      const url = new URL(location.href);
+      if (saved && !url.searchParams.has("lang")) return location.reload();
+      url.searchParams.set("lang", code);
+      location.replace(url.href);
+    };
+  });
+
+  /* ---------- Booking ----------
+     The request goes to the database, and the clinic sees it in the admin page.
+     Without a database, or when it does not answer, the visitor can send the
+     request with WhatsApp, Telegram or email from the contact details. */
+  const form = document.getElementById("bookingForm");
+  if (form) {
+    const { service, date } = form.elements;
+    const wanted = new URLSearchParams(location.search).get("for");
+    if ([...service.options].some((option) => option.value === wanted)) service.value = wanted;
+    const now = new Date();
+    date.min = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+
+    // The clinic gets the visitor's language and English together
+    const both = (text) => (t(text) === en(text) ? en(text) : `${t(text)} / ${en(text)}`);
+    const popup = document.getElementById("sendPopup");
+    const showPopup = (title, text, inside, buttons = "") => {
+      popup.innerHTML = `
+        <h2 id="sendTitle">${title}</h2>
+        <p>${text}</p>
+        ${inside}
+        <div class="buttons">${buttons}<button class="button line-dark" data-close>${say("Close")}</button></div>`;
+      popup.showModal();
+      popup.querySelector("[data-close]").onclick = () => popup.close();
+    };
+    const sendButton = form.querySelector("button");
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (preview || sendButton.disabled) return;
+      const data = Object.fromEntries(new FormData(form));
+      const chosen = [...services, ...allPackages].find((item) => en(item.name) === data.service);
+      const message = [
+        `${both("Appointment request")}: ${en(name)}`,
+        `${both("Name")}: ${data.name.trim()}`,
+        `${both("Phone")}: ${data.phone.trim()}`,
+        `${both("For")}: ${both(chosen ? chosen.name : data.service)}`,
+        `${both("Day")}: ${data.date}`,
+        `${both("Time")}: ${data.time}`,
+        data.note.trim() && `${both("Note")}: ${data.note.trim()}`,
+      ].filter(Boolean).join("\n");
+
+      let failed = false;
+      if (canSendBookings) {
+        sendButton.disabled = true;
+        sendButton.textContent = t("Sending...");
+        const { number, problem } = await sendBooking({
+          name: data.name.trim(), phone: data.phone.trim(), service: data.service,
+          day: data.date, time: data.time.slice(0, 5), note: data.note.trim(), language: lang,
+        });
+        sendButton.disabled = false;
+        sendButton.innerHTML = sendLabel;
+        if (number) {
+          const trial = trialMode ? "<p><b>Trial:</b> this request is saved only in this browser. Open admin/index.html to see it.</p>" : "";
+          showPopup(say("Request sent"), say("Thank you. We will contact you to confirm the time."),
+            `<p>${say("Your request number: {number}", { number })}</p>${trial}<pre>${safe(message)}</pre>`);
+          form.reset();
+          return;
+        }
+        // The visitor can repair these
+        const repair = { phone: "Please check your phone number.", day: "Please choose another day." }[problem];
+        if (repair) return showPopup(say("Your request was not sent"), say(repair), "");
+        failed = problem;
+      }
+
+      const text = encodeURIComponent(message);
+      const ways = [
+        contact.whatsapp && ["WhatsApp", `https://wa.me/${digits(contact.whatsapp).replace("+", "")}?text=${text}`],
+        contact.telegram && ["Telegram", `https://t.me/${encodeURIComponent(username(contact.telegram))}?text=${text}`],
+        contact.email && ["Email", `mailto:${contact.email}?subject=${encodeURIComponent(both("Appointment request"))}&body=${text}`],
+      ].filter(Boolean);
+
+      const title = failed ? "Your request was not sent" : ways.length ? "One more step" : "Online booking opens soon";
+      const busy = failed === "busy" ? `${say("Too many requests were sent. Please wait 10 minutes or contact us.")}${gap}` : "";
+      showPopup(
+        say(title),
+        busy + say(ways.length ? "Your request is not sent yet. Choose how to send it to us:" : "Your request was not sent. You can copy it and give it to us when you contact the clinic."),
+        `<pre>${safe(message)}</pre>`,
+        `${list(ways, ([label, link]) => `<a class="button" target="_blank" rel="noopener" href="${safe(link)}">${say("Send with {way}", { way: t(label) })}</a>`)}
+          <button class="button line-dark" data-copy>${say("Copy text")}</button>`,
+      );
+      popup.querySelector("[data-copy]").onclick = async (click) => {
+        const button = click.currentTarget;
+        try {
+          await navigator.clipboard.writeText(message);
+          button.textContent = t("Copied");
+        } catch {
+          getSelection().selectAllChildren(popup.querySelector("pre"));
+          button.textContent = t("Selected, now copy it");
+        }
+      };
+    };
+  }
+
+  if (preview) return;
+
+  // The page is made by this file, so go to the #part of the address now
+  const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (target) target.scrollIntoView({ behavior: "instant" });
+
+  // After a language change: the same place and the same form
+  const change = JSON.parse(memory.get(tab, "languageChange") || "null");
+  if (change) {
+    try { sessionStorage.removeItem("languageChange"); } catch {}
+    if (form) Object.entries(change.form).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value; });
+    const goBack = () => {
+      const part = parts()[change.part];
+      scrollTo({ top: part ? scrollY + part.getBoundingClientRect().top - change.top : 0, behavior: "instant" });
+    };
+    goBack();
+    const finish = () => {
+      goBack();
+      // later, so the browser does not move the page itself
+      setTimeout(() => { history.scrollRestoration = "auto"; }, 500);
+    };
+    if (document.readyState === "complete") setTimeout(finish, 100);
+    else addEventListener("load", finish, { once: true });
+    document.querySelector(".lang .top").focus({ preventScroll: true });
+  }
+}
+
+/* =====================================================
+   THE DATABASE (Supabase)
+   The key in data/supabase.js is public: with it, visitors can only read the
+   website words and send a booking. They can never read bookings.
+   Without a database, on your own computer, everything stays in this browser
+   (trial mode), so you can try the admin page first.
+   ===================================================== */
+const DATABASE = window.SUPABASE?.url ? window.SUPABASE : null;
+const onThisComputer = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+const trialMode = !DATABASE && !window.SUPABASE?.problem && onThisComputer;
+const canSendBookings = Boolean(DATABASE) || trialMode;
+
+function askDatabase(path, data, wait) {
+  return fetch(`${DATABASE.url}/rest/v1/${path}`, {
+    method: data ? "POST" : "GET",
+    headers: { apikey: DATABASE.key, "Content-Type": "application/json" },
+    body: data && JSON.stringify(data),
+    signal: AbortSignal.timeout(wait),
+  });
+}
+
+/* ---------- Send a booking ---------- */
+let lastBooking = {}; // the same request sent again keeps its key, so it is saved only once
+async function sendBooking(booking) {
+  const text = JSON.stringify(booking);
+  if (lastBooking.text !== text) {
+    const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    lastBooking = { text, key };
+  }
+  try {
+    let answer;
+    if (trialMode) answer = saveTrialBooking(booking);
+    else {
+      const response = await askDatabase("rpc/place_booking", { booking, booking_key: lastBooking.key }, 15000);
+      answer = await response.json();
+      if (!response.ok) return { problem: answer.message || "database" };
+    }
+    if (!answer?.number) return { problem: answer?.problem || "database" };
+    lastBooking = {};
+    return { number: answer.number };
+  } catch {
+    return { problem: "database" };
+  }
+}
+
+function saveTrialBooking(booking) {
+  if (booking.phone.replace(/[^\d០-៩]/g, "").length < 6) return { problem: "phone" };
+  const bookings = JSON.parse(memory.get(local, "qualitoothTrialBookings") || "[]");
+  const id = Math.max(1000, ...bookings.map((item) => item.id)) + 1;
+  bookings.unshift({ id, created: new Date().toISOString(), status: "new", ...booking });
+  return memory.set(local, "qualitoothTrialBookings", JSON.stringify(bookings)) ? { number: id } : {};
+}
+
+/* ---------- Load the words ----------
+   1. from the database  2. the last ones this browser saw  3. data/content.js */
+const readSaved = (key) => {
+  try { return JSON.parse(memory.get(local, key)); } catch { return null; }
+};
+// Something that is missing comes from data/content.js
+const complete = (data) => ({
+  ...window.SITE,
+  ...data,
+  contact: { ...window.SITE.contact, ...data?.contact },
+  home: { ...window.SITE.home, ...data?.home },
+  texts: { ...window.SITE.texts, ...data?.texts },
+});
+
+async function loadContent() {
+  if (trialMode) return readSaved("qualitoothTrialContent");
+  if (!DATABASE) return null;
+  const before = readSaved("qualitoothContent");
+  try {
+    const response = await askDatabase("site_content?select=data&id=eq.1", null, before ? 2500 : 5000);
+    if (!response.ok) return before;
+    const rows = await response.json();
+    const data = rows[0]?.data || null;
+    memory.set(local, "qualitoothContent", JSON.stringify(data));
+    return data;
+  } catch {
+    return before;
+  }
+}
+
+/* ---------- The live preview inside the admin page ---------- */
+let previewShown = false;
+addEventListener("message", (event) => {
+  const fromAdmin = parent !== window && event.source === parent && (event.origin === location.origin || location.protocol === "file:");
+  if (!fromAdmin || event.data?.type !== "qualitooth-preview") return;
+  const place = scrollY;
+  document.documentElement.classList.add("preview");
+  drawSite(complete(event.data.content), { lang: event.data.lang });
+  const target = event.data.show && document.getElementById(event.data.show);
+  // Not scrollIntoView: that also moves the admin page around the preview
+  const top = target ? scrollY + target.getBoundingClientRect().top - 110 : event.data.show ? 0 : place;
+  scrollTo({ top, behavior: "instant" });
+  previewShown = true;
+});
+
+async function start() {
+  if (parent !== window) {
+    // Inside the admin page: it sends the words that are being edited
+    parent.postMessage({ type: "qualitooth-preview-ready" }, "*");
+    await new Promise((done) => setTimeout(done, 1500));
+    if (previewShown) return;
+  }
+  const data = await loadContent();
+  if (previewShown) return;
+  try {
+    drawSite(complete(data));
+  } catch (error) {
+    console.error(error);
+    drawSite(window.SITE); // never show an empty page
+  }
+}
+start();

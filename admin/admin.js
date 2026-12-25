@@ -1,0 +1,1259 @@
+/* =====================================================
+   CLINIC ADMIN
+   1. Database or trial mode   5. Services and prices
+   2. Login                    6. Packages
+   3. Menu, save and preview   7. Doctors and dentists
+   4. Fields and pop-up        8. Contact, text and password
+   9. Pictures                10. Bookings
+   ===================================================== */
+const ROOT = document.documentElement.dataset.root; // where the website is
+const PAGES = {
+  bookings: "Bookings",
+  services: "Services and prices",
+  packages: "Packages",
+  team: "Doctors and dentists",
+  contact: "Contact details",
+  text: "Text on the pages",
+  account: "Password",
+};
+// The part of the home page that the preview shows
+const PREVIEW_PLACE = { services: "services", packages: "packages", team: "about", contact: "contact", text: "top", account: "top" };
+const LANGUAGES = { en: "English", km: "ខ្មែរ", zh: "中文" };
+const WEBSITE_PICTURES = ["images/tooth-3d.webp"];
+
+let trial = false; // true = no database, changes stay in this browser
+let content; // what you are editing now
+let saved; // what the website has, as text
+let page = "bookings";
+let previewLang = "en";
+
+/* ---------- Small helpers ---------- */
+const get = (id) => document.getElementById(id);
+const copy = (value) => JSON.parse(JSON.stringify(value));
+const safe = (text) => String(text).replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);
+const pictureUrl = (path) => (/^(data:|blob:|https?:)/.test(path) ? path : ROOT + path);
+const english = (text) => text.en || text.km || text.zh;
+
+let messageTimer;
+function showMessage(text, bad = false) {
+  const box = get("message");
+  box.textContent = text;
+  box.classList.toggle("bad", bad);
+  if (box.matches(":popover-open")) box.hidePopover();
+  box.showPopover();
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => box.matches(":popover-open") && box.hidePopover(), bad ? 6000 : 2800);
+}
+
+function ask(title, text, buttonText) {
+  const popup = get("questionPopup");
+  popup.innerHTML = `
+    <form method="dialog">
+      <h2>${safe(title)}</h2>
+      <p>${safe(text)}</p>
+      <div class="popup-buttons">
+        <button class="button" value="no">Cancel</button>
+        <button class="button main" value="yes">${safe(buttonText)}</button>
+      </div>
+    </form>`;
+  popup.returnValue = "";
+  popup.showModal();
+  return new Promise((done) => {
+    popup.onclose = () => done(popup.returnValue === "yes");
+  });
+}
+
+/* ---------- Every text in three languages ----------
+   Words from data/content.js are only English. Here they get their Khmer and
+   Chinese words from data/translations.js: { en: "", km: "", zh: "" }. */
+function text(value) {
+  if (value && typeof value === "object") return { en: value.en || "", km: value.km || "", zh: value.zh || "" };
+  const words = (Object.hasOwn(window.TRANSLATIONS, value || "") && window.TRANSLATIONS[value]) || {};
+  return { en: value || "", km: words.km || "", zh: words.zh || "" };
+}
+
+function prepare(data) {
+  const first = window.SITE;
+  const site = { ...first, ...copy(data || {}) };
+  const contact = { ...first.contact, ...site.contact };
+  const home = { ...first.home, ...site.home };
+  const texts = { ...first.texts, ...site.texts };
+  return {
+    name: text(site.name),
+    contact: {
+      ...contact,
+      address: text(contact.address),
+      hours: contact.hours.map((row) => ({ days: text(row.days), time: text(row.time) })),
+    },
+    home: {
+      ...home,
+      ...Object.fromEntries(["small", "title", "noteTitle", "text", "welcomeTitle", "welcome"].map((key) => [key, text(home[key])])),
+    },
+    texts: Object.fromEntries(Object.keys(first.texts).map((key) => [key, text(texts[key])])),
+    services: site.services.map((service) => ({
+      ...service,
+      name: text(service.name),
+      short: text(service.short),
+      text: text(service.text),
+      prices: service.prices.map((row) => ({ name: text(row.name), price: row.price })),
+    })),
+    packageGroups: site.packageGroups.map((group) => ({
+      title: text(group.title),
+      packages: group.packages.map((item) => ({
+        ...item,
+        name: text(item.name),
+        text: text(item.text),
+        includes: item.includes.map(text),
+      })),
+    })),
+    team: site.team.map((group) => ({
+      ...group,
+      name: text(group.name),
+      text: text(group.text),
+      people: group.people.map((person) => ({ ...person, name: text(person.name), position: text(person.position) })),
+    })),
+  };
+}
+
+/* =====================================================
+   1. DATABASE OR TRIAL MODE
+   With data/supabase.js filled in, your Supabase database does the real work.
+   Without it, on your own computer, everything stays in this browser.
+   ===================================================== */
+let database;
+
+function connect() {
+  const { url, key } = window.SUPABASE || {};
+  if (!url || !key) return false;
+  database = supabase.createClient(url, key, {
+    auth: { storage: sessionStorage, detectSessionInUrl: false }, // closing the tab logs you out
+  });
+  return true;
+}
+
+// Gives the data, or stops with a clear message
+async function result(question) {
+  const { data, error, status } = await question;
+  if (!error) return data;
+  if (/invalid api key/i.test(error.message))
+    throw new Error("Supabase does not know the key in data/supabase.js. Copy the publishable key again.");
+  if (status === 401 || error.code === "PGRST301" || error.name === "AuthSessionMissingError") {
+    showLogin(true);
+    throw new Error("Please log in again.");
+  }
+  if (error.name === "AuthRetryableFetchError" || /fetch|network/i.test(error.message))
+    throw new Error(
+      "The database did not answer. Check your internet, check that your Supabase project is not paused, and check the url in data/supabase.js.",
+    );
+  if (error.code === "invalid_credentials") throw new Error("Wrong email or password.");
+  if (error.code === "PGRST202" || error.code === "PGRST205" || error.code === "42P01")
+    throw new Error("The database is not ready. Run setup.sql in the Supabase SQL Editor.");
+  if (error.code === "42501") throw new Error("This account is not allowed to do that.");
+  throw new Error(error.message);
+}
+
+const databaseServer = {
+  async login({ email, password }) {
+    await result(database.auth.signInWithPassword({ email, password }));
+    await this.checkAdmin();
+    return {};
+  },
+  async checkAdmin() {
+    let admin = false;
+    try {
+      admin = await result(database.rpc("am_i_admin"));
+    } finally {
+      if (!admin) await database.auth.signOut({ scope: "local" });
+    }
+    if (!admin) throw new Error("This account is not the clinic admin.");
+  },
+  async logout() {
+    await result(database.auth.signOut());
+    return {};
+  },
+  async password({ old, password }) {
+    if (password.length < 8) throw new Error("The password needs 8 letters or more.");
+    const { user } = await result(database.auth.getUser());
+    await result(database.auth.signInWithPassword({ email: user.email, password: old })).catch((problem) => {
+      throw problem.message.startsWith("Wrong") ? new Error("Your current password is not correct.") : problem;
+    });
+    await result(database.auth.updateUser({ password, current_password: old }));
+    await database.auth.signOut({ scope: "others" });
+    return {};
+  },
+  async content() {
+    const rows = await result(database.from("site_content").select("data").eq("id", 1));
+    return rows[0]?.data;
+  },
+  async save(data) {
+    await result(database.from("site_content").upsert({ id: 1, data }));
+    return {};
+  },
+  async upload(file) {
+    const ending = { "image/webp": "webp", "image/png": "png", "image/jpeg": "jpg" }[file.type];
+    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ending}`;
+    const pictures = database.storage.from("pictures");
+    await result(pictures.upload(name, file, { contentType: file.type, cacheControl: "31536000" }));
+    return { path: pictures.getPublicUrl(name).data.publicUrl };
+  },
+  bookings: ({ status, search, before }) =>
+    result(database.rpc("list_bookings", { with_status: status, search, before_id: before })),
+  async bookingCount() {
+    const { count, error } = await database
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "new");
+    if (error) throw error;
+    return { newBookings: count };
+  },
+  async bookingStatus({ id, status }) {
+    const rows = await result(database.from("bookings").update({ status }).eq("id", id).select("id"));
+    if (!rows.length) throw new Error("This booking was not found.");
+    return this.bookingCount();
+  },
+  async bookingDelete({ id }) {
+    const rows = await result(database.from("bookings").delete().eq("id", id).select("id"));
+    if (!rows.length) throw new Error("This booking was not found.");
+    return this.bookingCount();
+  },
+};
+
+const notes = {}; // used when the browser does not allow saving
+const memory = {
+  read(name) {
+    try {
+      return localStorage.getItem(name);
+    } catch {
+      return notes[name] ?? null;
+    }
+  },
+  write(name, value) {
+    try {
+      localStorage.setItem(name, value);
+    } catch (error) {
+      if (error.name === "SecurityError") {
+        notes[name] = value;
+        return;
+      }
+      throw new Error("This browser has no more space. In trial mode, use fewer or smaller pictures.");
+    }
+  },
+};
+
+async function scramble(password, salt) {
+  const bytes = new TextEncoder().encode(salt + password);
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+// The same jobs, but inside this browser
+const trialServer = {
+  async setup({ password }) {
+    if (password.length < 8) throw new Error("The password needs 8 letters or more.");
+    const salt = String(Math.random());
+    memory.write("qualitoothTrialLogin", JSON.stringify({ salt, hash: await scramble(password, salt) }));
+    return {};
+  },
+  async login({ password }) {
+    const login = JSON.parse(memory.read("qualitoothTrialLogin") || "{}");
+    if ((await scramble(password, login.salt)) !== login.hash) throw new Error("Wrong password.");
+    return {};
+  },
+  async password({ old, password }) {
+    await this.login({ password: old }).catch(() => {
+      throw new Error("Your current password is not correct.");
+    });
+    return this.setup({ password });
+  },
+  async logout() {
+    return {};
+  },
+  async content() {
+    return JSON.parse(memory.read("qualitoothTrialContent"));
+  },
+  async save(data) {
+    memory.write("qualitoothTrialContent", JSON.stringify(data));
+    return {};
+  },
+  read: () => JSON.parse(memory.read("qualitoothTrialBookings")) || [],
+  write: (bookings) => memory.write("qualitoothTrialBookings", JSON.stringify(bookings)),
+  newBookings: (bookings) => bookings.filter((booking) => booking.status === "new").length,
+  async bookings({ status, search, before }) {
+    const all = this.read();
+    const words = search.toLowerCase();
+    const found = all.filter(
+      (booking) =>
+        (!status || booking.status === status) &&
+        (!before || booking.id < before) &&
+        (String(booking.id) === words.replace("#", "") ||
+          [booking.name, booking.phone, booking.service].some((value) => value.toLowerCase().includes(words))),
+    );
+    return { bookings: found.slice(0, 50), more: found.length > 50, newBookings: this.newBookings(all) };
+  },
+  async bookingCount() {
+    return { newBookings: this.newBookings(this.read()) };
+  },
+  async bookingStatus({ id, status }) {
+    const all = this.read();
+    all.find((booking) => booking.id === id).status = status;
+    this.write(all);
+    return this.bookingCount();
+  },
+  async bookingDelete({ id }) {
+    this.write(this.read().filter((booking) => booking.id !== id));
+    return this.bookingCount();
+  },
+  upload(file) {
+    return new Promise((done) => {
+      const reader = new FileReader();
+      reader.onload = () => done({ path: reader.result });
+      reader.readAsDataURL(file);
+    });
+  },
+};
+
+const server = (action, data) => (trial ? trialServer : databaseServer)[action](data);
+
+/* =====================================================
+   2. LOGIN
+   ===================================================== */
+let firstTime = false;
+
+async function start() {
+  trial = !connect();
+  const onThisComputer =
+    location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+  const problem = window.SUPABASE?.problem;
+  if (trial && (problem || !onThisComputer)) {
+    showLogin();
+    get("loginTitle").textContent = "Not connected yet";
+    get("loginText").textContent =
+      problem || "Fill in data/supabase.js with your Supabase url and publishable key, and upload it to GitHub.";
+    get("loginHint").textContent = "After you repair it, reload this page.";
+    ["emailField", "passwordField", "repeatField", "loginSubmit"].forEach((id) => (get(id).hidden = true));
+    return;
+  }
+  firstTime = trial && !memory.read("qualitoothTrialLogin");
+  if (!trial) {
+    try {
+      const { data } = await database.auth.getSession();
+      if (data.session) {
+        await databaseServer.checkAdmin();
+        return await openAdmin();
+      }
+    } catch {}
+  }
+  showLogin();
+}
+
+function showLogin(again = false) {
+  document.querySelectorAll("dialog[open]").forEach((popup) => popup.close());
+  // Patients' details do not stay behind the login page
+  bookings = [];
+  if (get("bookingList")) get("bookingList").innerHTML = "";
+  get("adminPage").hidden = true;
+  get("loginPage").hidden = false;
+  get("loginTitle").textContent = firstTime ? "Create your admin password" : "Admin login";
+  get("loginText").textContent = firstTime
+    ? "Do this once. After that, you use this password to log in."
+    : again
+      ? "You were logged out. Log in again to continue. Your changes are still here."
+      : "Log in to see bookings and change your website.";
+  get("emailField").hidden = trial;
+  get("email").required = !trial;
+  get("repeatField").hidden = !firstTime;
+  get("passwordRepeat").required = firstTime;
+  get("passwordLabel").textContent = firstTime ? "New password (8 letters or more)" : "Password";
+  get("password").autocomplete = firstTime ? "new-password" : "current-password";
+  get("loginSubmit").textContent = firstTime ? "Create password" : "Log in";
+  get("loginError").textContent = "";
+  get("loginHint").textContent = trial
+    ? "Trial mode: this login and your changes stay in this browser only. The real, safe login works when data/supabase.js is filled in."
+    : "";
+}
+
+get("loginForm").onsubmit = async (event) => {
+  event.preventDefault();
+  const password = get("password").value;
+  const error = get("loginError");
+  error.textContent = "";
+  if (firstTime && password !== get("passwordRepeat").value) {
+    error.textContent = "The two passwords are not the same.";
+    return;
+  }
+  get("loginSubmit").disabled = true;
+  try {
+    await server(firstTime ? "setup" : "login", { password, email: get("email").value.trim() });
+    firstTime = false;
+    await openAdmin();
+    event.target.reset();
+  } catch (problem) {
+    error.textContent = problem.message;
+  }
+  get("loginSubmit").disabled = false;
+};
+
+get("logout").onclick = async () => {
+  if (
+    isChanged() &&
+    !(await ask("Log out?", "You have changes that are not saved. They will be lost.", "Log out"))
+  )
+    return;
+  try {
+    await server("logout");
+  } catch {}
+  content = null;
+  showLogin();
+};
+
+/* =====================================================
+   3. MENU, SAVE AND PREVIEW
+   ===================================================== */
+async function openAdmin() {
+  if (!content) {
+    content = prepare(await server("content"));
+    saved = JSON.stringify(content);
+  }
+  get("loginPage").hidden = true;
+  get("adminPage").hidden = false;
+  get("trialNote").hidden = !trial;
+  get("trialNote").textContent =
+    "Trial mode: changes are saved in this browser only. Visitors will see changes when the website is online with Supabase.";
+  if (!get("previewFrame").src) get("previewFrame").src = ROOT + "index.html";
+  openPage(page);
+  if (page !== "bookings") checkNewBookings();
+}
+
+function openPage(name) {
+  page = name;
+  get("adminPage").classList.toggle("no-preview", name === "bookings");
+  document.querySelectorAll("#menu button").forEach((button) => {
+    if (button.dataset.page === name) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  get("pageTitle").textContent = PAGES[name];
+  drawPage();
+  scrollTo(0, 0);
+  if (name === "bookings") loadBookings();
+  else {
+    sizePreview();
+    updatePreview(PREVIEW_PLACE[name]);
+  }
+}
+
+function drawPage() {
+  get("page").innerHTML = {
+    bookings: bookingsPage,
+    services: servicesPage,
+    packages: packagesPage,
+    team: teamPage,
+    contact: contactPage,
+    text: textPage,
+    account: accountPage,
+  }[page]();
+  showState();
+}
+
+const isChanged = () => Boolean(content) && JSON.stringify(content) !== saved;
+
+function showState() {
+  const changed = isChanged();
+  get("saveState").textContent = changed ? "Not saved yet" : "All saved";
+  get("saveState").classList.toggle("changed", changed);
+  get("save").disabled = !changed;
+  get("discard").disabled = !changed;
+  get("brand").textContent = english(content.name) || "Clinic";
+}
+
+// Call this after every change
+let previewTimer;
+function changed() {
+  showState();
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(updatePreview, 200);
+}
+
+function updatePreview(place) {
+  if (!content) return;
+  get("previewFrame").contentWindow?.postMessage(
+    { type: "qualitooth-preview", content: copy(content), lang: previewLang, show: place },
+    location.protocol === "file:" ? "*" : location.origin,
+  );
+}
+
+function setPreviewLang(lang) {
+  previewLang = lang;
+  document
+    .querySelectorAll("[data-preview-lang]")
+    .forEach((button) => button.setAttribute("aria-pressed", button.dataset.previewLang === lang));
+  updatePreview();
+}
+
+window.addEventListener("message", (event) => {
+  if (event.source !== get("previewFrame").contentWindow) return;
+  if (event.data?.type === "qualitooth-preview-ready") updatePreview(PREVIEW_PLACE[page]);
+  if (event.data?.type === "qualitooth-language" && Object.hasOwn(LANGUAGES, event.data.lang))
+    setPreviewLang(event.data.lang);
+});
+
+let previewWidth = 1280;
+function sizePreview() {
+  const box = get("previewWindow");
+  const scale = Math.min(1, box.clientWidth / previewWidth);
+  if (!scale) return;
+  Object.assign(get("previewFrame").style, {
+    width: previewWidth + "px",
+    height: box.clientHeight / scale + "px",
+    marginLeft: (-previewWidth * scale) / 2 + "px",
+    transform: `scale(${scale})`,
+  });
+}
+new ResizeObserver(sizePreview).observe(get("previewWindow"));
+
+get("save").onclick = async () => {
+  if (!english(content.name)) return showMessage("Please write the clinic name.", true);
+  get("save").disabled = true;
+  get("saveState").textContent = "Saving...";
+  const sending = JSON.stringify(content);
+  try {
+    await server("save", JSON.parse(sending));
+    saved = sending;
+    showMessage(trial ? "Saved in this browser" : "Saved. Your website is updated.");
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+  if (content) showState();
+};
+
+get("discard").onclick = async () => {
+  if (!(await ask("Undo all changes?", "Everything goes back to the last time you saved.", "Undo changes")))
+    return;
+  content = JSON.parse(saved);
+  drawPage();
+  updatePreview();
+};
+
+window.addEventListener("beforeunload", (event) => {
+  if (isChanged()) event.preventDefault();
+});
+
+/* =====================================================
+   4. FIELDS AND POP-UP
+   data-field="home.title.km" changes content.home.title.km
+   data-field="draft.name.en" changes the item that is open in the pop-up
+   ===================================================== */
+let draft;
+const place = (path) => {
+  const keys = path.split(".");
+  return keys[0] === "draft" ? [draft, keys.slice(1)] : [content, keys];
+};
+const read = (path) => {
+  const [object, keys] = place(path);
+  return keys.reduce((value, key) => value[key], object);
+};
+function write(path, value) {
+  const [object, keys] = place(path);
+  const last = keys.pop();
+  keys.reduce((inside, key) => inside[key], object)[last] = value;
+}
+
+const textField = (path, label, { max = 100, hint = "", type = "text" } = {}) =>
+  `<label class="full">${label}<input data-field="${path}" type="${type}" maxlength="${max}" value="${safe(read(path))}">${hint ? `<span class="hint">${hint}</span>` : ""}</label>`;
+
+// One text in English, Khmer and Chinese
+const languageField = (path, label, { max = 120, long = false } = {}) => `
+  <div class="field full" role="group" aria-label="${label}">${label}
+    ${Object.entries(LANGUAGES)
+      .map(([code, language]) => {
+        const name = `${label}, ${{ en: "English", km: "Khmer", zh: "Chinese" }[code]}`;
+        const settings = `data-field="${path}.${code}" maxlength="${max}" aria-label="${name}" lang="${code}"`;
+        const value = safe(read(`${path}.${code}`));
+        return `<div class="language"><span lang="${code}">${language}</span>${long ? `<textarea ${settings}>${value}</textarea>` : `<input ${settings} value="${value}">`}</div>`;
+      })
+      .join("")}
+  </div>`;
+
+const pictureField = (path, label) => `
+  <div class="field full">${label}
+    <div class="picture">
+      ${read(path) ? `<img src="${safe(pictureUrl(read(path)))}" alt="">` : ""}
+      <button type="button" class="button" data-picture="${path}">${read(path) ? "Change picture" : "Add picture"}</button>
+      ${read(path) && path.startsWith("draft.") ? `<button type="button" class="button danger" data-picture-remove="${path}">Remove</button>` : ""}
+    </div>
+  </div>`;
+
+const languageHint =
+  '<p class="hint">When you change the words in one language, change the other two also. An empty language shows the English words.</p>';
+
+document.addEventListener("input", (event) => {
+  const { field } = event.target.dataset;
+  if (!field) return;
+  write(field, event.target.value);
+  if (!field.startsWith("draft.")) changed();
+});
+
+const rowButtons = (kind, path, index, count, name) => `
+  <div class="row-buttons">
+    <button data-move="${path}" data-index="${index}" data-by="-1" aria-label="Move ${name} up" ${index === 0 ? "disabled" : ""}>↑</button>
+    <button data-move="${path}" data-index="${index}" data-by="1" aria-label="Move ${name} down" ${index === count - 1 ? "disabled" : ""}>↓</button>
+    <button data-edit="${kind}" data-path="${path}" data-index="${index}" aria-label="Edit ${name}">Edit</button>
+    <button data-delete="${path}" data-index="${index}" aria-label="Delete ${name}">Delete</button>
+  </div>`;
+
+const newId = (kind) => `${kind}-${Date.now().toString(36)}`;
+const empty = () => text("");
+
+/* What the pop-up shows for each kind of item. "clean" runs before the item is kept. */
+const EDITORS = {
+  service: {
+    name: "service",
+    create: () => ({ id: newId("service"), name: empty(), short: empty(), text: empty(), prices: [] }),
+    form: () => `
+      ${languageField("draft.name", "Name")}
+      ${languageField("draft.short", "Short text", { max: 160 })}
+      ${languageField("draft.text", "Description", { max: 800, long: true })}
+      <h2>Price list</h2>
+      <p class="hint">Write a price like $20, $20 to $40 or From $20. Leave it empty to show "Ask us".</p>
+      ${draft.prices
+        .map(
+          (row, index) => `
+        <div class="card small-card">
+          ${languageField(`draft.prices.${index}.name`, `Treatment ${index + 1}`)}
+          ${textField(`draft.prices.${index}.price`, "Price", { max: 40 })}
+          <button type="button" class="button danger" data-line-remove="prices" data-index="${index}">Remove treatment</button>
+        </div>`,
+        )
+        .join("")}
+      <button type="button" class="button" data-line-add="prices">Add treatment</button>`,
+    lines: { prices: () => ({ name: empty(), price: "" }) },
+    clean: (item) => (item.prices = item.prices.filter((row) => english(row.name))),
+  },
+  package: {
+    name: "package",
+    create: () => ({ id: newId("package"), name: empty(), text: empty(), price: "", includes: [] }),
+    form: () => `
+      ${languageField("draft.name", "Name")}
+      ${languageField("draft.text", "Description", { max: 400, long: true })}
+      ${textField("draft.price", "Price", { max: 40, hint: 'Like $20, $20 to $40 or From $20. Leave it empty to show "Ask for price".' })}
+      <h2>What is included</h2>
+      ${draft.includes
+        .map(
+          (thing, index) => `
+        <div class="card small-card">
+          ${languageField(`draft.includes.${index}`, `Included ${index + 1}`)}
+          <button type="button" class="button danger" data-line-remove="includes" data-index="${index}">Remove</button>
+        </div>`,
+        )
+        .join("")}
+      <button type="button" class="button" data-line-add="includes">Add a line</button>`,
+    lines: { includes: empty },
+    clean: (item) => (item.includes = item.includes.filter(english)),
+  },
+  person: {
+    name: "person",
+    create: () => ({ name: empty(), position: empty(), photo: "" }),
+    form: () => `
+      ${pictureField("draft.photo", "Photo")}
+      ${languageField("draft.name", "Name")}
+      ${languageField("draft.position", "Position")}`,
+    lines: {},
+    clean: () => {},
+  },
+};
+
+let editing; // which list and which item the pop-up changes
+function openEditor(kind, path, index) {
+  const editor = EDITORS[kind];
+  const isNew = index === "new";
+  draft = isNew ? editor.create() : copy(read(path)[index]);
+  editing = { editor, path, index, isNew };
+  drawEditor();
+  get("editPopup").showModal();
+  get("editPopup").scrollTop = 0;
+}
+
+function drawEditor() {
+  const { editor, isNew } = editing;
+  const popup = get("editPopup");
+  const scroll = popup.scrollTop;
+  popup.innerHTML = `
+    <form id="editForm">
+      <h1>${isNew ? "Add" : "Edit"} ${editor.name}</h1>
+      ${editor.form()}
+      <p class="error" id="editError" role="alert"></p>
+      <div class="popup-buttons">
+        <button type="button" class="button" id="editCancel">Cancel</button>
+        <button class="button main">${isNew ? `Add ${editor.name}` : "Done"}</button>
+      </div>
+    </form>`;
+  popup.scrollTop = scroll;
+  get("editCancel").onclick = () => popup.close();
+  get("editForm").onsubmit = (event) => {
+    event.preventDefault();
+    if (!english(draft.name).trim()) {
+      get("editError").textContent = "Please write a name.";
+      return;
+    }
+    editor.clean(draft);
+    const list = read(editing.path);
+    if (isNew) list.push(draft);
+    else list[editing.index] = draft;
+    popup.close();
+    drawPage();
+    changed();
+  };
+}
+
+/* =====================================================
+   5. SERVICES AND PRICES
+   ===================================================== */
+function servicesPage() {
+  const { services } = content;
+  return `
+    <div class="card">
+      <div class="line">
+        <h2>${services.length} services</h2>
+        <button class="button main" data-edit="service" data-path="services" data-index="new">Add service</button>
+      </div>
+      <div>
+        ${services
+          .map((service, index) => {
+            const name = safe(english(service.name));
+            const priced = service.prices.filter((row) => row.price.trim()).length;
+            return `
+          <div class="item-row">
+            <div><b>${name}</b><span>${service.prices.length} treatments, ${priced} with a price</span></div>
+            ${rowButtons("service", "services", index, services.length, name)}
+          </div>`;
+          })
+          .join("")}
+      </div>
+    </div>
+    <div class="card">
+      <h2>Text above the services</h2>
+      ${languageField("texts.services", "Text", { max: 400, long: true })}
+      ${languageHint}
+    </div>`;
+}
+
+/* =====================================================
+   6. PACKAGES
+   ===================================================== */
+function packagesPage() {
+  return `
+    ${content.packageGroups
+      .map((group, number) => {
+        const path = `packageGroups.${number}.packages`;
+        return `
+    <div class="card">
+      <div class="line">
+        <h2>${safe(english(group.title))}</h2>
+        <button class="button main" data-edit="package" data-path="${path}" data-index="new">Add package</button>
+      </div>
+      <div>
+        ${group.packages
+          .map((item, index) => {
+            const name = safe(english(item.name));
+            return `
+          <div class="item-row">
+            <div><b>${name}</b><span>${safe(item.price.trim() || "No price yet")} · ${item.includes.length} included</span></div>
+            ${rowButtons("package", path, index, group.packages.length, name)}
+          </div>`;
+          })
+          .join("")}
+      </div>
+      ${languageField(`packageGroups.${number}.title`, "Title of this group")}
+    </div>`;
+      })
+      .join("")}
+    <div class="card">
+      <h2>Text above the packages</h2>
+      ${languageField("texts.packagesLead", "First sentence, on the home page", { max: 200 })}
+      ${languageField("texts.packages", "Text", { max: 400, long: true })}
+      ${languageHint}
+    </div>`;
+}
+
+/* =====================================================
+   7. DOCTORS AND DENTISTS
+   ===================================================== */
+function teamPage() {
+  return `
+    ${content.team
+      .map((group, number) => {
+        const path = `team.${number}.people`;
+        return `
+    <div class="card">
+      <div class="line">
+        <h2>${safe(english(group.name))}</h2>
+        <button class="button main" data-edit="person" data-path="${path}" data-index="new">Add person</button>
+      </div>
+      <div>
+        ${group.people
+          .map((person, index) => {
+            const name = safe(english(person.name));
+            return `
+          <div class="item-row with-photo">
+            <img src="${safe(pictureUrl(person.photo || "images/Logo/tooth.svg"))}" alt="" ${person.photo ? "" : 'class="no-photo"'}>
+            <div><b>${name}</b><span>${safe(english(person.position))}</span></div>
+            ${rowButtons("person", path, index, group.people.length, name)}
+          </div>`;
+          })
+          .join("")}
+      </div>
+      ${languageField(`team.${number}.name`, "Title of this group")}
+      ${languageField(`team.${number}.text`, "Text under the title", { max: 300 })}
+    </div>`;
+      })
+      .join("")}
+    <div class="card">
+      <h2>Text above the team</h2>
+      ${languageField("texts.aboutLead", "First sentence, on the home page")}
+      ${languageField("texts.about", "Text", { max: 400, long: true })}
+      <p class="hint">Keep {name}. The website writes the clinic name there.</p>
+      ${languageHint}
+    </div>`;
+}
+
+/* =====================================================
+   8. CONTACT, TEXT AND PASSWORD
+   ===================================================== */
+function contactPage() {
+  const { hours } = content.contact;
+  return `
+    <div class="card">
+      <h2>Phone and chat</h2>
+      <p class="hint">Leave something empty if you do not have it. The website then shows "Coming soon" or hides it.</p>
+      ${textField("contact.phone", "Phone number", { max: 40, type: "tel" })}
+      ${textField("contact.messenger", "Messenger", { hint: "Your Facebook page username, the last part of your m.me link." })}
+      ${textField("contact.telegram", "Telegram", { hint: "Your Telegram username, without @." })}
+      ${textField("contact.whatsapp", "WhatsApp", { max: 40, type: "tel", hint: "With the country code, for example 855..." })}
+      ${textField("contact.email", "Email", { type: "email" })}
+      ${textField("contact.facebook", "Facebook page", { max: 300, hint: "The full link, starting with https://" })}
+    </div>
+    <div class="card">
+      <h2>Address and map</h2>
+      ${languageField("contact.address", "Address", { max: 300, long: true })}
+      ${textField("contact.map", "Place on Google Maps", { max: 300, hint: "The name or address exactly as Google Maps shows it. If empty, the map uses the address." })}
+    </div>
+    <div class="card">
+      <h2>Opening hours</h2>
+      ${hours
+        .map(
+          (row, index) => `
+        <div class="card small-card">
+          ${languageField(`contact.hours.${index}.days`, "Days, like Monday to Saturday")}
+          ${languageField(`contact.hours.${index}.time`, "Hours, like 8am to 6pm")}
+          <button class="button danger" data-hours-remove="${index}">Remove this line</button>
+        </div>`,
+        )
+        .join("")}
+      <div><button class="button" data-hours-add>Add opening hours</button></div>
+    </div>
+    <div class="card">
+      <h2>Text on the contact and maps pages</h2>
+      ${languageField("texts.contact", "Text above the contact details", { max: 400, long: true })}
+      ${languageField("texts.visitTitle", "Title of the booking box")}
+      ${languageField("texts.visitText", "Text in the booking box", { max: 300 })}
+      ${languageField("texts.maps", "Text above the map", { max: 300 })}
+      <p class="hint">Keep {name}. The website writes the clinic name there.</p>
+      ${languageHint}
+    </div>`;
+}
+
+function textPage() {
+  return `
+    <div class="card">
+      <h2>Clinic name</h2>
+      ${languageField("name", "Name")}
+      ${languageHint}
+    </div>
+    <div class="card">
+      <h2>Big banner</h2>
+      ${pictureField("home.image", "Picture (without background is best)")}
+      ${languageField("home.small", "Small text")}
+      ${languageField("home.title", "Title", { max: 60 })}
+      ${textField("home.big", "Big word behind the picture", { max: 14 })}
+      ${languageField("home.noteTitle", "Title of the text on the right")}
+      ${languageField("home.text", "Text on the right", { max: 240, long: true })}
+    </div>
+    <div class="card">
+      <h2>Welcome</h2>
+      ${languageField("home.welcomeTitle", "Title")}
+      ${languageField("home.welcome", "Text", { max: 600, long: true })}
+    </div>
+    <div class="card">
+      <h2>Booking</h2>
+      ${languageField("texts.booking", "Text above the booking form", { max: 400, long: true })}
+      ${languageField("texts.readyTitle", "Title of the blue booking box")}
+      ${languageField("texts.readyText", "Text in the blue booking box", { max: 300 })}
+    </div>`;
+}
+
+function accountPage() {
+  return `
+    <form class="card" id="passwordForm">
+      <h2>Change your password</h2>
+      <label>Current password<input name="old" type="password" required autocomplete="current-password"></label>
+      <label>New password (8 letters or more)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+      <label>Repeat new password<input name="repeat" type="password" required autocomplete="new-password"></label>
+      <p class="error" id="passwordError" role="alert"></p>
+      <button class="button main">Change password</button>
+    </form>`;
+}
+
+get("page").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = Object.fromEntries(new FormData(event.target));
+  const error = get("passwordError");
+  error.textContent = form.password === form.repeat ? "" : "The two new passwords are not the same.";
+  if (error.textContent) return;
+  try {
+    await server("password", { old: form.old, password: form.password });
+    event.target.reset();
+    showMessage("Password changed");
+  } catch (problem) {
+    error.textContent = problem.message;
+  }
+});
+
+/* ---------- Clicks on all pages ---------- */
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const data = button.dataset;
+  const index = data.index === "new" ? "new" : Number(data.index);
+  if (data.page) openPage(data.page);
+  if (data.edit) openEditor(data.edit, data.path, index);
+  if (data.move) {
+    const list = read(data.move);
+    const [item] = list.splice(index, 1);
+    list.splice(index + Number(data.by), 0, item);
+    drawPage();
+    changed();
+  }
+  if (data.delete) {
+    const list = read(data.delete);
+    const name = english(list[index].name);
+    if (!(await ask("Delete this?", `"${name}" will be removed from your website when you save.`, "Delete"))) return;
+    list.splice(index, 1);
+    drawPage();
+    changed();
+  }
+  if (data.lineAdd) {
+    draft[data.lineAdd].push(editing.editor.lines[data.lineAdd]());
+    drawEditor();
+    get("editPopup").querySelector(`[data-field^="draft.${data.lineAdd}.${draft[data.lineAdd].length - 1}."]`).focus();
+  }
+  if (data.lineRemove) {
+    draft[data.lineRemove].splice(index, 1);
+    drawEditor();
+  }
+  if ("hoursAdd" in data) {
+    content.contact.hours.push({ days: empty(), time: empty() });
+    drawPage();
+    changed();
+  }
+  if (data.hoursRemove) {
+    content.contact.hours.splice(Number(data.hoursRemove), 1);
+    drawPage();
+    changed();
+  }
+  if (data.picture) {
+    choosePicture((path) => {
+      write(data.picture, path);
+      if (data.picture.startsWith("draft.")) return drawEditor();
+      drawPage();
+      changed();
+    });
+  }
+  if (data.pictureRemove) {
+    write(data.pictureRemove, "");
+    drawEditor();
+  }
+  if (data.size) {
+    previewWidth = Number(data.size);
+    document
+      .querySelectorAll("[data-size]")
+      .forEach((item) => item.setAttribute("aria-pressed", item === button));
+    sizePreview();
+  }
+  if (data.previewLang) setPreviewLang(data.previewLang);
+  if (data.bookingFilter !== undefined) {
+    bookingFilter = data.bookingFilter;
+    document
+      .querySelectorAll("[data-booking-filter]")
+      .forEach((item) => item.setAttribute("aria-pressed", item === button));
+    loadBookings();
+  }
+  if (data.bookingDone) setBookingStatus(Number(data.bookingDone), "done");
+  if (data.bookingDelete) deleteBooking(Number(data.bookingDelete));
+  if ("bookingRefresh" in data) loadBookings();
+  if ("bookingMore" in data) loadBookings(true);
+  if ("bookingExample" in data) addExampleBooking();
+});
+
+get("previewButton").onclick = () => {
+  get("preview").classList.add("open");
+  sizePreview();
+};
+get("previewClose").onclick = () => get("preview").classList.remove("open");
+
+/* =====================================================
+   9. PICTURES
+   Uploads are made smaller first, so the website stays fast.
+   ===================================================== */
+function choosePicture(done) {
+  const popup = get("picturePopup");
+  const people = content.team.flatMap((group) => group.people.map((person) => person.photo));
+  const pictures = [...new Set([...people, content.home.image, ...WEBSITE_PICTURES])].filter(Boolean);
+  popup.innerHTML = `
+    <div>
+      <h1>Choose a picture</h1>
+      <label>Upload from your computer or phone
+        <input type="file" id="pictureFile" accept="image/png,image/jpeg,image/webp">
+      </label>
+      <p class="error" id="pictureError" role="alert"></p>
+      <h2>Or use one you already have</h2>
+      <div class="gallery">
+        ${pictures.map((path, index) => `<button data-use="${index}" aria-label="Use picture ${index + 1}"><img src="${safe(pictureUrl(path))}" alt="" loading="lazy"></button>`).join("")}
+      </div>
+      <div class="popup-buttons"><button class="button" id="pictureCancel">Cancel</button></div>
+    </div>`;
+  popup.showModal();
+  get("pictureCancel").onclick = () => popup.close();
+  popup.querySelectorAll("[data-use]").forEach((button) => {
+    button.onclick = () => {
+      popup.close();
+      done(pictures[button.dataset.use]);
+    };
+  });
+  get("pictureFile").onchange = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      const bitmap = await createImageBitmap(file);
+      checkPicture(bitmap, done);
+    } catch {
+      get("pictureError").textContent = "This file did not open. Please use a JPG, PNG or WebP picture.";
+    }
+  };
+}
+
+function checkPicture(bitmap, done) {
+  const popup = get("picturePopup");
+  const scale = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+  popup.innerHTML = `
+    <div>
+      <h1>Your picture</h1>
+      <div class="big-picture"><img id="pictureShow" alt="Your picture"></div>
+      <p class="error" id="pictureError" role="alert"></p>
+      <div class="popup-buttons">
+        <button class="button" id="pictureCancel">Cancel</button>
+        <button class="button main" id="pictureUse">Use this picture</button>
+      </div>
+    </div>`;
+  get("pictureShow").src = canvas.toDataURL("image/png");
+  get("pictureCancel").onclick = () => popup.close();
+  get("pictureUse").onclick = async () => {
+    get("pictureUse").disabled = true;
+    get("pictureUse").textContent = "Uploading...";
+    try {
+      const file = await new Promise((ready) => canvas.toBlob(ready, "image/webp", 0.86));
+      const { path } = await server("upload", file);
+      popup.close();
+      done(path);
+    } catch (error) {
+      if (!popup.open) return showMessage(error.message, true);
+      get("pictureError").textContent = error.message;
+      get("pictureUse").disabled = false;
+      get("pictureUse").textContent = "Use this picture";
+    }
+  };
+}
+
+/* =====================================================
+   10. BOOKINGS
+   ===================================================== */
+const BOOKING_STATUS = { new: "New", confirmed: "Confirmed", done: "Done", cancelled: "Cancelled" };
+const SPOKEN = { en: "English", km: "Khmer", zh: "Chinese" };
+let bookings = [];
+let moreBookings = false;
+let bookingFilter = "";
+let bookingSearch = "";
+let bookingLoad = 0; // only the newest answer is shown
+
+function bookingsPage() {
+  return `
+    <div class="line">
+      <div class="choices" role="group" aria-label="Show bookings">
+        ${Object.entries({ "": "All", ...BOOKING_STATUS })
+          .map(
+            ([status, name]) =>
+              `<button data-booking-filter="${status}" aria-pressed="${status === bookingFilter}">${name}</button>`,
+          )
+          .join("")}
+      </div>
+      <input id="bookingSearch" type="search" value="${safe(bookingSearch)}" placeholder="Name, phone or booking number" aria-label="Search bookings">
+      <button class="button" data-booking-refresh>Refresh</button>
+    </div>
+    <div id="bookingList" aria-live="polite"><p class="hint">Loading bookings...</p></div>`;
+}
+
+async function loadBookings(more = false) {
+  const load = ++bookingLoad;
+  try {
+    const answer = await server("bookings", {
+      status: bookingFilter,
+      search: bookingSearch.trim(),
+      before: more ? bookings.at(-1).id : 0,
+    });
+    if (load !== bookingLoad || get("adminPage").hidden) return;
+    bookings = more ? [...bookings, ...answer.bookings] : answer.bookings;
+    moreBookings = answer.more;
+    showBadge(answer.newBookings);
+    showBookings();
+  } catch (problem) {
+    if (load === bookingLoad && page === "bookings" && get("bookingList"))
+      get("bookingList").innerHTML =
+        `<div class="card"><h2>Bookings could not be opened</h2><p>${safe(problem.message)}</p></div>`;
+  }
+}
+
+function showBookings() {
+  if (page !== "bookings") return;
+  const open = [...document.querySelectorAll(".order[open]")].map((item) => item.dataset.booking);
+  const nothing =
+    bookingFilter || bookingSearch.trim()
+      ? "<h2>No bookings found</h2><p>Try another word, or choose All.</p>"
+      : `<h2>No bookings yet</h2><p>When a visitor sends the Book Appointment form, it shows here.</p>
+         ${trial ? '<div><button class="button" data-booking-example>Add an example booking</button></div>' : ""}`;
+  get("bookingList").innerHTML = bookings.length
+    ? bookings.map((booking) => bookingHtml(booking, open.includes(String(booking.id)))).join("") +
+      (moreBookings ? '<button class="button" data-booking-more>Show older bookings</button>' : "")
+    : `<div class="card">${nothing}</div>`;
+}
+
+// Khmer numbers become 0 to 9, so the phone link works
+const callNumber = (phone) =>
+  phone.replace(/[០-៩]/g, (digit) => "០១២៣៤៥៦៧៨៩".indexOf(digit)).replace(/[^\d+]/g, "");
+
+function bookingHtml(booking, open) {
+  const sent = new Date(booking.created).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+  const day = new Date(`${booking.day}T00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const status = Object.entries(BOOKING_STATUS)
+    .map(([key, name]) => `<option value="${key}" ${key === booking.status ? "selected" : ""}>${name}</option>`)
+    .join("");
+  return `
+    <details class="order" data-booking="${booking.id}" ${open ? "open" : ""}>
+      <summary>
+        <b>#${booking.id}</b>
+        <span class="order-name">${safe(booking.name)}<small>${safe(booking.service)}</small></span>
+        <b class="visit">${safe(day)}<small>${safe(booking.time)}</small></b>
+        <span class="order-status ${booking.status}">${BOOKING_STATUS[booking.status]}</span>
+      </summary>
+      <div class="order-details">
+        <dl>
+          <dt>Phone</dt><dd><a href="tel:${callNumber(booking.phone)}">${safe(booking.phone)}</a></dd>
+          <dt>For</dt><dd>${safe(booking.service)}</dd>
+          <dt>Day</dt><dd>${safe(day)}, ${safe(booking.time)}</dd>
+          ${booking.note ? `<dt>Note</dt><dd>${safe(booking.note)}</dd>` : ""}
+          <dt>Language</dt><dd>${SPOKEN[booking.language] || ""}</dd>
+          <dt>Sent</dt><dd>${sent}</dd>
+        </dl>
+        <div class="line">
+          <label>Status <select data-booking-status="${booking.id}">${status}</select></label>
+          ${booking.status === "done" ? "" : `<button class="button main" data-booking-done="${booking.id}">Mark as done</button>`}
+          <button class="button danger" data-booking-delete="${booking.id}">Delete booking</button>
+        </div>
+      </div>
+    </details>`;
+}
+
+let searchTimer;
+get("page").addEventListener("input", (event) => {
+  if (event.target.id !== "bookingSearch") return;
+  bookingSearch = event.target.value;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadBookings, 400);
+});
+
+get("page").addEventListener("change", (event) => {
+  const id = Number(event.target.dataset.bookingStatus);
+  if (id) setBookingStatus(id, event.target.value);
+});
+
+async function setBookingStatus(id, status) {
+  try {
+    const answer = await server("bookingStatus", { id, status });
+    const booking = bookings.find((item) => item.id === id);
+    if (booking) booking.status = status;
+    showBadge(answer.newBookings);
+    showMessage(`Booking #${id}: ${BOOKING_STATUS[status]}`);
+  } catch (problem) {
+    showMessage(problem.message, true);
+  }
+  showBookings();
+}
+
+async function deleteBooking(id) {
+  const warning = "The booking and the patient's details are removed forever. This cannot be undone.";
+  if (!(await ask(`Delete booking #${id}?`, warning, "Delete"))) return;
+  try {
+    const answer = await server("bookingDelete", { id });
+    bookings = bookings.filter((booking) => booking.id !== id);
+    showBadge(answer.newBookings);
+    showBookings();
+    showMessage(`Booking #${id} deleted`);
+  } catch (problem) {
+    showMessage(problem.message, true);
+  }
+}
+
+// Trial mode only
+function addExampleBooking() {
+  trialServer.write([
+    {
+      id: 1001,
+      created: new Date().toISOString(),
+      status: "new",
+      name: "Example Patient",
+      phone: "000 000 000",
+      service: english(content.services[0]?.name || text("I am not sure")),
+      day: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+      time: "09:00",
+      note: "This is only an example.",
+      language: "en",
+    },
+  ]);
+  loadBookings();
+}
+
+/* ---------- The number of new bookings in the menu ---------- */
+let newBookings = 0;
+function showBadge(count) {
+  newBookings = count;
+  get("bookingBadge").textContent = count;
+  get("bookingBadge").hidden = !count;
+}
+
+async function checkNewBookings() {
+  if (get("adminPage").hidden || document.hidden) return;
+  try {
+    const before = newBookings;
+    const answer = await server("bookingCount");
+    showBadge(answer.newBookings);
+    if (answer.newBookings > before) {
+      showMessage("You have a new booking");
+      if (page === "bookings") loadBookings();
+    }
+  } catch {} // the Bookings page shows the problem
+}
+setInterval(checkNewBookings, 120000);
+
+start();

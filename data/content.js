@@ -1,0 +1,183 @@
+/* =====================================================
+   QUALITOOTH DENTAL CLINIC: THE FIRST WORDS ON THE WEBSITE
+   After you save in the admin page, the website uses the words from there.
+   Then change words in the admin page, not here.
+   -----------------------------------------------------
+   Change the text between the quote marks " ". Then save.
+   Leave something empty ("") if you do not have it yet:
+   the website then shows a polite "ask us" or "coming soon".
+   The Khmer and Chinese words are in data/translations.js. If you change
+   English words here, change the same English words there too.
+   ===================================================== */
+window.SITE = {
+  name: "Qualitooth Dental Clinic",
+
+  /* ---------- 1. CONTACT: please fill these in ---------- */
+  contact: {
+    phone: "", // for example "012 345 678"
+    whatsapp: "", // number with country code, only digits: "85512345678"
+    telegram: "", // Telegram username without @: "qualitooth"
+    messenger: "", // Facebook page username, the last part of your m.me link: "qualitooth"
+    email: "",
+    facebook: "", // full link: "https://www.facebook.com/..."
+    address: "",
+    map: "", // name or address as it is on Google Maps
+    hours: [
+      // { days: "Monday to Saturday", time: "8am to 6pm" },
+      // { days: "Sunday", time: "Closed" },
+    ],
+  },
+
+  /* ---------- 2. HOME PAGE ---------- */
+  home: {
+    small: "Quality care for",
+    title: "Every tooth",
+    big: "QUALITOOTH", // the big word behind the tooth
+    image: "images/tooth-3d.webp", // a picture without background (PNG or WebP)
+    noteTitle: "For the whole family",
+    text: "Dental care for children, adults and families, from a simple check-up to implants, braces and crowns.",
+    welcomeTitle: "Welcome to Qualitooth",
+    welcome:
+      "Going to the dentist is easier when you know what to expect. Here you can see what we treat, what it costs and who will look after you, before you book.",
+  },
+
+  /* ---------- 3. OUR SERVICE & PRICE LIST ----------
+     price: "$20", "$20 to $40", "From $20"... or "" for "Ask us" */
+  services: [
+    {
+      id: "kid-patient",
+      name: "Kid Patient",
+      short: "Gentle visits for baby teeth and growing smiles.",
+      text: "We take the time to let children look around, ask questions and feel safe before we start. Regular visits help them keep healthy teeth as they grow.",
+      prices: [
+        { name: "Check-up for children", price: "" },
+        { name: "Cleaning and fluoride", price: "" },
+        { name: "Sealant", price: "" },
+        { name: "Baby tooth filling", price: "" },
+        { name: "Baby tooth extraction", price: "" },
+      ],
+    },
+    {
+      id: "general-service",
+      name: "General Service",
+      short: "Check-ups, cleaning, fillings and tooth pain.",
+      text: "The everyday care that keeps your teeth and gums healthy. If something hurts, start here and we will find out why.",
+      prices: [
+        { name: "Check-up and consultation", price: "" },
+        { name: "Dental X-ray", price: "" },
+        { name: "Scaling and polishing", price: "" },
+        { name: "Filling", price: "" },
+        { name: "Root canal treatment", price: "" },
+        { name: "Tooth extraction", price: "" },
+      ],
+    },
+    {
+      id: "implant",
+      name: "Implant",
+      short: "A fixed replacement for a missing tooth.",
+      text: "An implant is a small post placed in the jaw bone. It holds a new tooth. We first check your mouth and explain each step, the time it takes and the cost.",
+      prices: [
+        { name: "Implant consultation", price: "" },
+        { name: "Single implant", price: "" },
+        { name: "Crown on implant", price: "" },
+        { name: "Bone graft", price: "" },
+      ],
+    },
+    {
+      id: "ortho",
+      name: "Ortho",
+      short: "Braces and aligners for straighter teeth.",
+      text: "Orthodontic treatment moves teeth into a better position. It can help both your smile and your bite, for teenagers and for adults.",
+      prices: [
+        { name: "Ortho consultation", price: "" },
+        { name: "Metal braces", price: "" },
+        { name: "Ceramic braces", price: "" },
+        { name: "Clear aligners", price: "" },
+        { name: "Retainer", price: "" },
+      ],
+    },
+    {
+      id: "crown",
+      name: "Crown",
+      short: "A strong cover for a weak or broken tooth.",
+      text: "A crown covers the whole tooth to protect it and give back its shape. We match the colour to the teeth around it.",
+      prices: [
+        { name: "Porcelain and metal crown", price: "" },
+        { name: "Zirconia crown", price: "" },
+        { name: "Full ceramic crown", price: "" },
+        { name: "Bridge, per tooth", price: "" },
+      ],
+    },
+  ],
+
+  /* ---------- 4. PACKAGES ----------
+     includes: ["Check-up", "Cleaning"] or [] if you do not know yet */
+  packageGroups: [
+    {
+      title: "For one or two",
+      packages: [
+        { id: "single", name: "Single Package", text: "Care for one person.", price: "", includes: [] },
+        { id: "double", name: "Double Package", text: "Come together, as a couple or as friends.", price: "", includes: [] },
+      ],
+    },
+    {
+      title: "For families",
+      packages: [
+        { id: "family-1", name: "Family of 1 Package", text: "Our first family package.", price: "", includes: [] },
+        { id: "family-2", name: "Family of 2 Package", text: "Our second family package.", price: "", includes: [] },
+        { id: "family-3", name: "Family of 3 Package", text: "Our third family package.", price: "", includes: [] },
+      ],
+    },
+    {
+      title: "For life's big moments",
+      packages: [
+        { id: "pre-wedding", name: "Pre-wedding Package", text: "Get your smile ready for the photos and the big day.", price: "", includes: [] },
+        { id: "pre-pregnancy", name: "Pre-pregnancy Package", text: "Take care of your teeth before you start a pregnancy.", price: "", includes: [] },
+        { id: "pregnant-women", name: "Pregnant Women Package", text: "Dental care planned around your pregnancy.", price: "", includes: [] },
+      ],
+    },
+  ],
+
+  /* ---------- 5. DOCTOR AND DENTIST ----------
+     Put the photos in the images folder, for example "images/dr-dara.jpg".
+     Copy a line to add a person. Delete a line to remove one. */
+  team: [
+    {
+      id: "doctor",
+      name: "Doctor",
+      text: "The doctors who lead your treatment.",
+      people: [
+        { name: "Doctor Name", position: "Position", photo: "" },
+        { name: "Doctor Name", position: "Position", photo: "" },
+        { name: "Doctor Name", position: "Position", photo: "" },
+      ],
+    },
+    {
+      id: "dentist",
+      name: "Dentist",
+      text: "The dentists who look after you at every visit.",
+      people: [
+        { name: "Dentist Name", position: "Position", photo: "" },
+        { name: "Dentist Name", position: "Position", photo: "" },
+        { name: "Dentist Name", position: "Position", photo: "" },
+      ],
+    },
+  ],
+
+  /* ---------- 6. TEXT ON THE PAGES ----------
+     Keep {name}: the website puts the clinic name there. */
+  texts: {
+    services: "Prices can change with the condition of your teeth. We always tell you the cost before we start.",
+    packagesLead: "One plan for you, your family or a special time in your life.",
+    packages: "Choose the package that fits you. Not sure which one? Tell us who is coming and we will help you choose.",
+    aboutLead: "Who will look after you",
+    about: "Meet the people at {name}.",
+    contact: "Ask a question, change your appointment or tell us about a tooth that hurts.",
+    visitTitle: "Want to visit?",
+    visitText: "Book a time first, so you do not have to wait.",
+    maps: "Find your way to {name}.",
+    booking: "Tell us when you would like to come. We will reply to confirm the time.",
+    readyTitle: "Ready for your visit?",
+    readyText: "Choose a day and a time that work for you.",
+  },
+};
