@@ -193,17 +193,21 @@ function drawSite(content, preview) {
     booking: [say("Book Appointment"), say(texts.booking)],
   };
 
+  // The words, on top of a picture when the admin page has one for them
+  const onPicture = (picture, inside) =>
+    picture ? `<img class="back-picture" src="${safe(picture)}" alt="" loading="lazy"><div class="words">${inside}</div>` : inside;
+
   const servicesHtml = (h) => `
         <nav class="jump" aria-label="${say("Services")}">${list(services, (s) => `<a href="#${s.id}">${say(s.name)}</a>`)}</nav>
         ${list(services, (service) => `
           <section class="service" id="${service.id}">
-            <div>
+            <div${service.picture ? ' class="pictured"' : ""}>${onPicture(service.picture, `
               <${h}>${say(service.name)}</${h}>${page === "home" ? `<p class="lead">${say(service.short)}</p>` : ""}<p>${say(service.text)}</p>
-              <a class="button" href="${bookLink(en(service.name))}">${say("Book {what}", { what: t(service.name) })}</a>
+              <a class="button${service.picture ? " light" : ""}" href="${bookLink(en(service.name))}">${say("Book {what}", { what: t(service.name) })}</a>`)}
             </div>
             <table>
               <thead><tr><th scope="col">${say("Treatment")}</th><th scope="col">${say("Price")}</th></tr></thead>
-              <tbody>${list(service.prices, (row) => `<tr><td>${say(row.name)}</td><td>${priceHtml(row.price)}</td></tr>`)}</tbody>
+              <tbody>${list(service.prices, (row) => `<tr><td><span>${say(row.name)}</span></td><td>${priceHtml(row.price)}</td></tr>`)}</tbody>
             </table>
           </section>`)}`;
 
@@ -212,7 +216,7 @@ function drawSite(content, preview) {
             <${h}>${say(group.title)}</${h}>
             <ul class="packages">
               ${list(group.packages, (item) => `
-                <li class="package" id="${item.id}">
+                <li class="package${item.picture ? " pictured" : ""}" id="${item.id}">${onPicture(item.picture, `
                   <${small}>${say(item.name)}</${small}>
                   <p>${say(item.text)}</p>
                   ${
@@ -222,8 +226,8 @@ function drawSite(content, preview) {
                   }
                   <div class="package-foot">
                     <span class="package-price">${item.price ? priceWords(item.price) : say("Ask for price")}</span>
-                    <a class="button small" href="${bookLink(en(item.name))}" aria-label="${say("Book {what}", { what: t(item.name) })}">${say("Book")}</a>
-                  </div>
+                    <a class="button small${item.picture ? " light" : ""}" href="${bookLink(en(item.name))}" aria-label="${say("Book {what}", { what: t(item.name) })}">${say("Book")}</a>
+                  </div>`)}
                 </li>`)}
             </ul>
           </section>`);
@@ -580,6 +584,19 @@ function drawSite(content, preview) {
 
   if (preview) return;
 
+  // The tooth and the big word follow the mouse a little
+  const hero = document.querySelector(".hero");
+  const lean = (x, y) => {
+    hero.style.setProperty("--x", x.toFixed(3));
+    hero.style.setProperty("--y", y.toFixed(3));
+  };
+  hero?.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const box = hero.getBoundingClientRect();
+    lean((event.clientX - box.left) / box.width - 0.5, (event.clientY - box.top) / box.height - 0.5);
+  });
+  hero?.addEventListener("pointerleave", () => lean(0, 0));
+
   // The page is made by this file, so go to the #part of the address now
   const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (target) target.scrollIntoView({ behavior: "instant" });
@@ -603,6 +620,37 @@ function drawSite(content, preview) {
     else addEventListener("load", finish, { once: true });
     document.querySelector(".lang .top").focus({ preventScroll: true });
   }
+
+  bringIn(signal, Boolean(change));
+}
+
+/* ---------- Things arrive softly while the visitor scrolls ----------
+   "wait" hides a thing until it is on the screen, "arrive" plays the animation
+   (see style.css). If this does not work, everything is simply visible. */
+const ARRIVING = `.intro > *, .jump a, .service > *, tbody tr, .package-group > :first-child, .package,
+  .team > :not(ul), .person, .two > :not(.intro), #bookingForm > *, .map, .map-foot, .strip,
+  .foot > :not(ul), .socials li`;
+
+function bringIn(signal, skipSeen) {
+  if (!window.IntersectionObserver || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const arrive = (entries, watcher) =>
+    entries.filter((entry) => entry.isIntersecting).forEach(({ target }, index) => {
+      watcher.unobserve(target);
+      target.style.setProperty("--wait", `${Math.min(index, 8) * 60}ms`); // one after the other
+      target.classList.replace("wait", "arrive");
+    });
+  const inPage = new IntersectionObserver(arrive, { rootMargin: "0px 0px -60px" });
+  const inFooter = new IntersectionObserver(arrive); // the end of the page cannot scroll higher
+  signal.addEventListener("abort", () => [inPage, inFooter].forEach((watcher) => watcher.disconnect()));
+
+  const items = [...document.querySelectorAll(ARRIVING)].filter((item) => {
+    const { top, bottom } = item.getBoundingClientRect();
+    return bottom >= 0 && !(skipSeen && top < innerHeight);
+  });
+  items.forEach((item) => {
+    item.classList.add("wait");
+    (item.closest("footer") ? inFooter : inPage).observe(item);
+  });
 }
 
 /* =====================================================

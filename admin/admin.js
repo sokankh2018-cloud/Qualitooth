@@ -573,13 +573,18 @@ const languageField = (path, label, { max = 120, long = false } = {}) => `
       .join("")}
   </div>`;
 
-const pictureField = (path, label) => `
+const BACKGROUND = 1600; // background pictures are kept bigger than photos of people
+const backgroundHint =
+  "It fills the space behind the words. 1200 x 1000 pixels is best. Keep the important part in the top half: the words are at the bottom.";
+
+const pictureField = (path, label, { hint = "", size = 1000 } = {}) => `
   <div class="field full">${label}
     <div class="picture">
       ${read(path) ? `<img src="${safe(pictureUrl(read(path)))}" alt="">` : ""}
-      <button type="button" class="button" data-picture="${path}">${read(path) ? "Change picture" : "Add picture"}</button>
+      <button type="button" class="button" data-picture="${path}" data-picture-size="${size}">${read(path) ? "Change picture" : "Add picture"}</button>
       ${read(path) && path.startsWith("draft.") ? `<button type="button" class="button danger" data-picture-remove="${path}">Remove</button>` : ""}
     </div>
+    ${hint ? `<span class="hint">${hint}</span>` : ""}
   </div>`;
 
 const languageHint =
@@ -607,11 +612,12 @@ const empty = () => text("");
 const EDITORS = {
   service: {
     name: "service",
-    create: () => ({ id: newId("service"), name: empty(), short: empty(), text: empty(), prices: [] }),
+    create: () => ({ id: newId("service"), name: empty(), short: empty(), text: empty(), picture: "", prices: [] }),
     form: () => `
       ${languageField("draft.name", "Name")}
       ${languageField("draft.short", "Short text", { max: 160 })}
       ${languageField("draft.text", "Description", { max: 800, long: true })}
+      ${pictureField("draft.picture", "Background picture", { hint: backgroundHint, size: BACKGROUND })}
       <h2>Price list</h2>
       <p class="hint">Write a price like $20, $20 to $40 or From $20. Leave it empty to show "Ask us".</p>
       ${draft.prices
@@ -630,10 +636,11 @@ const EDITORS = {
   },
   package: {
     name: "package",
-    create: () => ({ id: newId("package"), name: empty(), text: empty(), price: "", includes: [] }),
+    create: () => ({ id: newId("package"), name: empty(), text: empty(), picture: "", price: "", includes: [] }),
     form: () => `
       ${languageField("draft.name", "Name")}
       ${languageField("draft.text", "Description", { max: 400, long: true })}
+      ${pictureField("draft.picture", "Background picture", { hint: backgroundHint, size: BACKGROUND })}
       ${textField("draft.price", "Price", { max: 40, hint: 'Like $20, $20 to $40 or From $20. Leave it empty to show "Ask for price".' })}
       <h2>What is included</h2>
       ${draft.includes
@@ -722,7 +729,7 @@ function servicesPage() {
             const priced = service.prices.filter((row) => row.price.trim()).length;
             return `
           <div class="item-row">
-            <div><b>${name}</b><span>${service.prices.length} treatments, ${priced} with a price</span></div>
+            <div><b>${name}</b><span>${service.prices.length} treatments, ${priced} with a price${service.picture ? " · with picture" : ""}</span></div>
             ${rowButtons("service", "services", index, services.length, name)}
           </div>`;
           })
@@ -756,7 +763,7 @@ function packagesPage() {
             const name = safe(english(item.name));
             return `
           <div class="item-row">
-            <div><b>${name}</b><span>${safe(item.price.trim() || "No price yet")} · ${item.includes.length} included</span></div>
+            <div><b>${name}</b><span>${safe(item.price.trim() || "No price yet")} · ${item.includes.length} included${item.picture ? " · with picture" : ""}</span></div>
             ${rowButtons("package", path, index, group.packages.length, name)}
           </div>`;
           })
@@ -965,7 +972,7 @@ document.addEventListener("click", async (event) => {
       if (data.picture.startsWith("draft.")) return drawEditor();
       drawPage();
       changed();
-    });
+    }, Number(data.pictureSize));
   }
   if (data.pictureRemove) {
     write(data.pictureRemove, "");
@@ -1003,10 +1010,11 @@ get("previewClose").onclick = () => get("preview").classList.remove("open");
    9. PICTURES
    Uploads are made smaller first, so the website stays fast.
    ===================================================== */
-function choosePicture(done) {
+function choosePicture(done, size) {
   const popup = get("picturePopup");
   const people = content.team.flatMap((group) => group.people.map((person) => person.photo));
-  const pictures = [...new Set([...people, content.home.image, ...WEBSITE_PICTURES])].filter(Boolean);
+  const backgrounds = [...content.services, ...content.packageGroups.flatMap((group) => group.packages)].map((item) => item.picture);
+  const pictures = [...new Set([...backgrounds, ...people, content.home.image, ...WEBSITE_PICTURES])].filter(Boolean);
   popup.innerHTML = `
     <div>
       <h1>Choose a picture</h1>
@@ -1033,16 +1041,16 @@ function choosePicture(done) {
     if (!file) return;
     try {
       const bitmap = await createImageBitmap(file);
-      checkPicture(bitmap, done);
+      checkPicture(bitmap, done, size);
     } catch {
       get("pictureError").textContent = "This file did not open. Please use a JPG, PNG or WebP picture.";
     }
   };
 }
 
-function checkPicture(bitmap, done) {
+function checkPicture(bitmap, done, size) {
   const popup = get("picturePopup");
-  const scale = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -1064,7 +1072,10 @@ function checkPicture(bitmap, done) {
     get("pictureUse").disabled = true;
     get("pictureUse").textContent = "Uploading...";
     try {
-      const file = await new Promise((ready) => canvas.toBlob(ready, "image/webp", 0.86));
+      const make = (type) => new Promise((ready) => canvas.toBlob(ready, type, 0.86));
+      let file = await make("image/webp");
+      // Some browsers make a very big PNG instead of a WebP
+      if (file.type === "image/png" && size === BACKGROUND) file = await make("image/jpeg");
       const { path } = await server("upload", file);
       popup.close();
       done(path);

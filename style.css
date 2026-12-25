@@ -13,6 +13,7 @@
   --sand-light: color-mix(in srgb, var(--sand) 32%, white);
   --line: color-mix(in srgb, var(--silver) 55%, white);
   --radius: 30px;
+  --bar-radius: 20px; /* the menu bar and its drop-downs */
   --bar-height: 76px;
   --bar-gap: 16px;
 }
@@ -48,7 +49,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   background: var(--navy); color: var(--white);
   font-weight: 600; font-size: 16px; line-height: 1.2; text-align: center;
   border: 1.5px solid transparent;
-  transition: background 0.2s, color 0.2s;
+  position: relative; overflow: hidden;
+  transition: background 0.2s, color 0.2s, transform 0.25s, box-shadow 0.25s;
 }
 .button:hover { background: var(--blue); }
 .button.light { background: var(--white); color: var(--navy); }
@@ -68,7 +70,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   padding: 0 20px 0 24px;
   display: flex; align-items: center; gap: 24px;
   background: var(--white);
-  border-radius: var(--radius);
+  border-radius: var(--bar-radius);
   box-shadow: 0 8px 28px #425e7429;
 }
 .logo img { height: 48px; width: auto; max-width: none; }
@@ -84,7 +86,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   background: var(--blue); transform: scaleX(0); transition: transform 0.2s;
 }
 .item:hover .top, .item.open .top, .item.current .top { color: var(--blue); }
-.item.open .top::after, .item.current .top::after { transform: none; }
+.item:hover .top::after, .item.open .top::after, .item.current .top::after { transform: none; }
 .chevron { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
 .item.open .chevron { transform: rotate(180deg); }
 .bar .book { margin-left: auto; white-space: nowrap; }
@@ -94,7 +96,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .item { position: relative; }
 .drop {
   position: absolute; top: calc(100% + 10px); left: 0; min-width: 210px; padding: 14px;
-  background: var(--white); border-radius: var(--radius);
+  background: var(--white); border-radius: var(--bar-radius);
   box-shadow: 0 18px 44px #425e7433;
   visibility: hidden; opacity: 0; transform: translateY(-6px);
   transition: opacity 0.16s, transform 0.16s, visibility 0.16s;
@@ -239,6 +241,23 @@ td b { color: var(--navy); font-weight: 700; }
 .package-foot { margin-top: auto; padding-top: 28px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .package-price { font-weight: 700; font-size: 20px; color: var(--navy); }
 
+/* ---------- A service or package with its own background picture ----------
+   The words stand on a dark blue shade that is part of their own box, so they
+   are easy to read on every picture, also a white one. */
+.pictured {
+  position: relative; overflow: hidden; border-radius: var(--radius); background: #2b4054;
+  display: flex; flex-direction: column; justify-content: flex-end; min-height: 420px;
+}
+.back-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.words { position: relative; color: var(--white); padding: 96px 30px 30px; background: linear-gradient(#18263300, #182633c2 84px); }
+.pictured .words :is(h2, h3, h4, h5, .lead, .package-price) { color: var(--white); }
+.pictured .words .button { color: #2b4054; }
+.pictured .includes li { border-color: #ffffff4d; }
+.pictured :focus-visible { outline-color: var(--white); }
+.service .pictured { min-height: 500px; }
+.package.pictured { padding: 0; }
+.package .words { padding: 96px 28px 28px; }
+
 /* ---------- Doctor and dentist: the card from "Asset 5.png" ---------- */
 .team { padding-top: clamp(48px, 6vw, 80px); }
 .team:last-child { padding-bottom: clamp(64px, 8vw, 112px); }
@@ -304,7 +323,7 @@ a.social:hover b { text-decoration: underline; text-underline-offset: 4px; }
   .bar nav {
     display: none; position: absolute; left: 0; right: 0; top: calc(100% + 8px); height: auto;
     max-height: calc(100dvh - 110px); overflow: auto; padding: 14px 20px 20px;
-    background: var(--white); border-radius: var(--radius); box-shadow: 0 18px 44px #425e7433;
+    background: var(--white); border-radius: var(--bar-radius); box-shadow: 0 18px 44px #425e7433;
   }
   .menu-open nav { display: block; }
   .item { height: auto; border-bottom: 1px solid var(--line); }
@@ -326,7 +345,7 @@ a.social:hover b { text-decoration: underline; text-underline-offset: 4px; }
   .bar { gap: 6px; }
   .lang { height: 100%; margin-left: auto; border: 0; }
   .lang .top { height: 100%; font-size: 16px; }
-  .item.lang .drop { position: absolute; top: calc(100% + 8px); padding: 12px; border-radius: 24px; box-shadow: 0 18px 44px #425e7433; }
+  .item.lang .drop { position: absolute; top: calc(100% + 8px); padding: 12px; border-radius: var(--bar-radius); box-shadow: 0 18px 44px #425e7433; }
 
   .service, .two { grid-template-columns: 1fr; gap: 36px; }
 }
@@ -378,8 +397,90 @@ html:lang(zh) body { line-height: 1.75; }
 html:lang(zh) :is(h1, h2, h3, h4, h5) { line-height: 1.3; letter-spacing: 0; }
 html:lang(zh) .hero h1 { line-height: 1.25; }
 
-/* Inside the admin page the picture must not start again after every letter */
-.preview :is(.hero, .hero-image) { animation: none; }
+/* ---------- Hover: only colors and shadows here, movement is below ---------- */
+.package, .person, .card, .jump a, .map, table { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s, background 0.2s, color 0.2s; }
+.back-picture, .photo img { transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.photo { transition: box-shadow 0.35s; }
+td { transition: background 0.2s, color 0.2s; }
+td > * { display: inline-block; transition: transform 0.25s; }
+input, select, textarea { transition: border-color 0.2s, box-shadow 0.2s; }
+:is(input, select, textarea):focus { border-color: var(--blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 22%, transparent); }
+.text-link, .details dd a { transition: text-underline-offset 0.2s, text-decoration-color 0.2s; }
+
+@media (hover: hover) {
+  .button:hover { box-shadow: 0 10px 22px #1826333d; }
+  .package:hover, .person:hover, .card:not(form):hover { box-shadow: 0 20px 44px #18263333; }
+  .package:target:hover { box-shadow: 0 0 0 3px var(--blue), 0 20px 44px #18263333; }
+  .tone-care table:hover, .map:hover { box-shadow: 0 16px 40px #18263321; }
+  .person:hover .photo { box-shadow: 0 0 0 7px #ffffff47; }
+  tbody tr:hover td { background: color-mix(in srgb, var(--blue) 11%, white); color: #2b4054; }
+  tbody tr:hover td:first-child { border-radius: 10px 0 0 10px; }
+  tbody tr:hover td:last-child { border-radius: 0 10px 10px 0; }
+  :is(input, select, textarea):hover { border-color: var(--blue); }
+  .text-link:hover, .details dd a:hover { text-underline-offset: 7px; }
+}
+
+/* ---------- Movement ----------
+   Visitors who ask their computer or phone for less movement do not get this. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* site.js adds "wait" and "arrive" while the visitor scrolls */
+  .wait { opacity: 0; }
+  .arrive { animation: arrive 0.75s var(--wait, 0s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .service > .arrive:first-child { --from: translateX(-36px); }
+  tr.arrive { --from: translateX(-16px); }
+  .person.arrive { --from: translateY(34px) scale(0.92); }
+  .package.arrive { --from: translateY(40px) scale(0.97); }
+  .jump .arrive, .socials .arrive { --from: scale(0.8); }
+
+  .hero h1 { animation: arrive 0.9s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .hero .buttons { animation: arrive 0.9s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .hero-note { animation: arrive 0.9s 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .hero-big { --from: scale(0.9); animation: arrive 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; translate: calc(var(--x, 0) * -22px) 0; transition: translate 0.6s ease-out; }
+  .hero-image { animation: float 5s ease-in-out infinite, tooth-in 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; translate: calc(var(--x, 0) * 34px) calc(var(--y, 0) * 22px); transition: translate 0.6s ease-out; }
+  .hero-shadow { animation: shadow 5s ease-in-out infinite; }
+  .page-top :is(h1, p) { animation: arrive 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .page-top p { animation-delay: 0.12s; }
+
+  dialog[open] { --from: translateY(24px) scale(0.96); animation: arrive 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  dialog[open]::backdrop { animation: hero-in 0.3s; }
+
+  /* a finger or a mouse button pushes it in a little */
+  :is(.button, .jump a, .social i):active { transform: scale(0.96); }
+}
+@media screen and (prefers-reduced-motion: no-preference) and (max-width: 960px) {
+  .menu-open nav, .item.open .drop { --from: translateY(-10px); animation: arrive 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .button:hover:not(:active) { transform: translateY(-3px); }
+  /* a line of light goes over the button */
+  .button::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, #ffffff00 35%, #ffffff59 50%, #ffffff00 65%); transform: translateX(-101%); pointer-events: none; }
+  .button:hover::after { transform: translateX(101%); transition: transform 0.65s; }
+  .button:is(.light, .line-dark)::after { background: linear-gradient(110deg, #58758c00 35%, #58758c38 50%, #58758c00 65%); }
+
+  .logo img, .foot-logo img { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  :is(.logo, .foot-logo):hover img { transform: scale(1.05); }
+  .drop :is(a, button) { transition: background 0.2s, color 0.2s, transform 0.2s; }
+  .drop :is(a, button):hover { transform: translateX(5px); }
+
+  .package:hover, .person:hover { transform: translateY(-8px); }
+  .card:not(form):hover { transform: translateY(-5px); }
+  .jump a:hover:not(:active) { transform: translateY(-3px); }
+  .pictured:hover .back-picture { transform: scale(1.07); }
+  .person:hover .photo img { transform: scale(1.1); }
+  tbody tr:hover td:first-child > * { transform: translateX(12px); }
+  tbody tr:hover td:last-child > * { transform: translateX(-12px); }
+
+  .social i { transition: background 0.2s, transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .social:hover i { transform: translateY(-4px) scale(1.08); }
+  .social:hover svg { animation: wiggle 0.5s; }
+}
+@keyframes arrive { from { opacity: 0; transform: var(--from, translateY(28px)); } }
+@keyframes tooth-in { from { opacity: 0; scale: 0.8; } }
+@keyframes shadow { 50% { transform: scale(0.88); opacity: 0.24; } }
+@keyframes wiggle { 25% { transform: rotate(-14deg); } 60% { transform: rotate(11deg); } }
+
+/* Inside the admin page nothing must start again after every letter */
+.preview :is(.hero, .hero *, .page-top *) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
