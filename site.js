@@ -206,15 +206,21 @@ function drawSite(content, preview) {
   const onPicture = (picture, inside) =>
     picture ? `<img class="back-picture" src="${safe(picture)}" alt="" loading="lazy"><div class="words">${inside}</div>` : inside;
 
+  // On a phone each service starts closed: "See more detail" opens its text and prices (see style.css).
+  // In the admin preview it is always open, so the words that are being edited can be seen.
+  const seeMore = (open) => (open ? "See less" : "See more detail");
   const servicesHtml = (h) => `
         <nav class="jump" aria-label="${say("Services")}">${list(services, (s) => `<a href="#${s.id}">${say(s.name)}</a>`)}</nav>
         ${list(services, (service) => `
-          <section class="service" id="${service.id}">
+          <section class="service${preview ? " open" : ""}" id="${service.id}">
             <div${service.picture ? ' class="pictured"' : ""}>${onPicture(service.picture, `
-              <${h}>${say(service.name)}</${h}>${page === "home" ? `<p class="lead">${say(service.short)}</p>` : ""}<p>${say(service.text)}</p>
-              <a class="button${service.picture ? " light" : ""}" href="${bookLink(en(service.name))}">${say("Book {what}", { what: t(service.name) })}</a>`)}
+              <${h}>${say(service.name)}</${h}>${page === "home" ? `<p class="lead">${say(service.short)}</p>` : ""}<p class="service-text">${say(service.text)}</p>
+              <div class="buttons">
+                <a class="button${service.picture ? " light" : ""}" href="${bookLink(en(service.name))}">${say("Book {what}", { what: t(service.name) })}</a>
+                <button class="button ${service.picture ? "line" : "line-dark"} see-more" aria-expanded="${Boolean(preview)}" aria-controls="${service.id}-prices"><span>${say(seeMore(preview))}</span> ${chevron}</button>
+              </div>`)}
             </div>
-            <table>
+            <table id="${service.id}-prices">
               <thead><tr><th scope="col">${say("Treatment")}</th><th scope="col">${say("Price")}</th></tr></thead>
               <tbody>${list(service.prices, (row) => `<tr><td><span>${say(row.name)}</span></td><td>${priceHtml(row.price)}</td></tr>`)}</tbody>
             </table>
@@ -530,6 +536,26 @@ function drawSite(content, preview) {
   }, { signal });
   isPhone.addEventListener("change", () => setMenu(false), { signal });
 
+  /* ---------- Services on a phone: open and close ----------
+     A link to one service, for example in the menu, also opens it. */
+  function setService(service, open) {
+    service.classList.toggle("open", open);
+    const button = service.querySelector(".see-more");
+    button.setAttribute("aria-expanded", open);
+    button.querySelector("span").textContent = t(seeMore(open));
+  }
+  const openService = (id) => {
+    const service = document.getElementById(id);
+    if (service?.matches(".service")) setService(service, true);
+  };
+  document.querySelectorAll(".see-more").forEach((button) => {
+    const service = button.closest(".service");
+    button.onclick = () => setService(service, !service.classList.contains("open"));
+  });
+  document.querySelectorAll('a[href*="#"]').forEach((link) => {
+    link.addEventListener("click", () => openService(link.hash.slice(1)));
+  });
+
   /* ---------- Change the language ----------
      The page loads again in the new language, at the same place, and keeps
      what the visitor already typed in the booking form. */
@@ -546,6 +572,7 @@ function drawSite(content, preview) {
         part: scrollY < 40 ? -1 : seen,
         top: seen < 0 ? 0 : parts()[seen].getBoundingClientRect().top,
         form: typed ? Object.fromEntries(new FormData(typed)) : {},
+        open: [...document.querySelectorAll(".service.open")].map((service) => service.id),
       }));
       const saved = memory.set(local, "language", code);
       history.scrollRestoration = "manual";
@@ -665,12 +692,16 @@ function drawSite(content, preview) {
 
   // The page is made by this file, so go to the #part of the address now
   const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-  if (target) target.scrollIntoView({ behavior: "instant" });
+  if (target) {
+    openService(target.id);
+    target.scrollIntoView({ behavior: "instant" });
+  }
 
   // After a language change: the same place and the same form
   const change = JSON.parse(memory.get(tab, "languageChange") || "null");
   if (change) {
     try { sessionStorage.removeItem("languageChange"); } catch {}
+    change.open?.forEach(openService);
     if (form) Object.entries(change.form).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value; });
     const goBack = () => {
       const part = parts()[change.part];

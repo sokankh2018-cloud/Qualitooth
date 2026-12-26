@@ -229,6 +229,8 @@ th { text-align: left; color: var(--navy); font-weight: 600; padding: 0 0 12px; 
 td { padding: 15px 0; border-bottom: 1px solid var(--line); }
 th:last-child, td:last-child { text-align: right; padding-left: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 td b { color: var(--navy); font-weight: 700; }
+.see-more { display: none; gap: 8px; } /* only on a phone */
+.service.open .see-more .chevron { transform: rotate(180deg); }
 
 /* ---------- Packages ---------- */
 .package-group { padding-top: clamp(48px, 6vw, 76px); }
@@ -254,6 +256,7 @@ td b { color: var(--navy); font-weight: 700; }
 .words { position: relative; color: var(--white); padding: 96px 30px 30px; background: linear-gradient(#18263300, #182633c2 84px); }
 .pictured .words :is(h2, h3, h4, h5, .lead, .package-price) { color: var(--white); }
 .pictured .words .button { color: #2b4054; }
+.pictured .words .button.line { color: var(--white); }
 .pictured .includes li { border-color: #ffffff4d; }
 .pictured :focus-visible { outline-color: var(--white); }
 .service .pictured { min-height: 500px; }
@@ -393,6 +396,14 @@ a.social:hover b { text-decoration: underline; text-underline-offset: 4px; }
   .shadow-right { left: 54%; top: 67%; width: 31%; }
   .hero .buttons { top: auto; bottom: 28px; }
   .hero-note { top: auto; bottom: 98px; width: 100%; font-size: 15px; }
+
+  /* Services: closed until the visitor taps "See more detail" */
+  .see-more { display: inline-flex; }
+  .service .button { padding-inline: 18px; }
+  .service:not(.open) { padding-block: 32px; }
+  .service:not(.open) :is(.service-text, table) { display: none; }
+  .service:not(.open) .buttons { margin-top: 20px; }
+  .service:not(.open) .pictured { min-height: 320px; }
 
   .full-name { display: none; }
   .short-name { display: inline; }

@@ -71,6 +71,8 @@ window.TRANSLATIONS = {
   "Price": { km: "តម្លៃ", zh: "价格" },
   "Ask us": { km: "សូមសាកសួរ", zh: "请咨询" },
   "Book {what}": { km: "កក់{what}", zh: "预约{what}" },
+  "See more detail": { km: "មើលព័ត៌មានលម្អិត", zh: "查看详情" },
+  "See less": { km: "បង្ហាញតិចវិញ", zh: "收起" },
   // For prices like "From $20" and "$20 to $40"
   "From {price}": { km: "ចាប់ពី {price}", zh: "{price} 起" },
   "{low} to {high}": { km: "{low} ដល់ {high}", zh: "{low} 至 {high}" },
