@@ -176,7 +176,6 @@ window.TRANSLATIONS = {
     km: "ចំនួនដែលមិនទាន់បានប្រើ អាចផ្ទេរឱ្យអ្នកផ្សេងបាន។",
     zh: "未使用的次数可以转让给他人。",
   },
-  "{price} net": { km: "{price} NET", zh: "净价 {price}" },
   // Treatments in the packages. "Scaling x2" uses the word "Scaling"
   "Scaling": { km: "សម្អាតធ្មេញ", zh: "洗牙" },
   "Fluoride application": { km: "បន្ថែមសារធាតុក្លុយអរដល់ធ្មេញ", zh: "涂氟" },

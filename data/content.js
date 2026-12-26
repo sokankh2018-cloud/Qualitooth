@@ -127,7 +127,7 @@ window.SITE = {
   ],
 
   /* ---------- 4. PACKAGES ----------
-     price: "$91", or "$91 net" when nothing is added to it
+     price: "$91", or "" for "Ask for price"
      includes: "Scaling x2" shows Scaling, and x2 at the end of the line */
   packageGroups: [
     {
@@ -137,7 +137,7 @@ window.SITE = {
           id: "single",
           name: "Single Package",
           text: "1 year dental care for one person.",
-          price: "$91 net",
+          price: "$91",
           picture: "images/Packages/single.jpg",
           includes: ["Scaling x2", "Filling x2", "Fluoride application x2"],
         },
@@ -145,7 +145,7 @@ window.SITE = {
           id: "double",
           name: "Double Package",
           text: "1 year dental care for two people.",
-          price: "$172 net",
+          price: "$172",
           picture: "images/Packages/double.jpg",
           includes: ["Scaling x4", "Filling x4", "Fluoride application x4"],
         },
@@ -158,7 +158,7 @@ window.SITE = {
           id: "family-1",
           name: "Family of 1 Package",
           text: "1 year dental care for parents with 1 child.",
-          price: "$333 net",
+          price: "$333",
           picture: "images/Packages/family-1.jpg",
           includes: ["Scaling x6", "Filling x6", "Sealant x4", "Fluoride application x6"],
         },
@@ -166,7 +166,7 @@ window.SITE = {
           id: "family-2",
           name: "Family of 2 Package",
           text: "1 year dental care for parents with 2 children.",
-          price: "$474 net",
+          price: "$474",
           picture: "images/Packages/family-2.jpg",
           includes: ["Scaling x8", "Filling x8", "Sealant x8", "Fluoride application x8"],
         },
@@ -174,7 +174,7 @@ window.SITE = {
           id: "family-3",
           name: "Family of 3 Package",
           text: "1 year dental care for parents with 3 children.",
-          price: "$605 net",
+          price: "$605",
           picture: "images/Packages/family-3.jpg",
           includes: ["Scaling x10", "Filling x10", "Sealant x12", "Fluoride application x10"],
         },

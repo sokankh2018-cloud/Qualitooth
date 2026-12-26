@@ -62,8 +62,6 @@ function drawSite(content, preview) {
   const priceWords = (price) => {
     const from = price.match(/^from (.+)$/i);
     const range = price.match(/^(.+) to (.+)$/i);
-    const net = price.match(/^(.+) net$/i);
-    if (net) return say("{price} net", { price: net[1] });
     if (from) return say("From {price}", { price: from[1] });
     if (range) return say("{low} to {high}", { low: range[1], high: range[2] });
     return say(price);
@@ -221,7 +219,7 @@ function drawSite(content, preview) {
             <div${service.picture ? ' class="pictured"' : ""}>${onPicture(service.picture, `
               <${h}>${say(service.name)}</${h}>${page === "home" ? `<p class="lead">${say(service.short)}</p>` : ""}<p class="service-text">${say(service.text)}</p>
               <div class="buttons">
-                <a class="button${service.picture ? " light" : ""}" href="${bookLink(en(service.name))}">${say("Book {what}", { what: t(service.name) })}</a>
+                <a class="button${service.picture ? " light" : ""}" href="${bookLink(en(service.name))}" aria-label="${say("Book {what}", { what: t(service.name) })}">${say("Book")}</a>
                 <button class="button ${service.picture ? "line" : "line-dark"} see-more" aria-expanded="${Boolean(preview)}" aria-controls="${service.id}-prices"><span>${say(seeMore(preview))}</span> ${chevron}</button>
               </div>`)}
             </div>
@@ -236,7 +234,7 @@ function drawSite(content, preview) {
     const [, treatment, count] = t(thing).match(/^(.+) (x\d+)$/) || [];
     return count ? `<li><span>${safe(treatment)}</span><b>${count}</b></li>` : `<li>${say(thing)}</li>`;
   };
-  /* The card shows the picture faintly behind the words. A click on the card opens the
+  /* The card has the words on the left and the picture on the right. A click on the card opens the
      pop-up with the clear picture and everything that is included. */
   const packageHtml = (tag, item) => `
               <li class="package" id="${item.id}">
@@ -262,7 +260,7 @@ function drawSite(content, preview) {
                   ? `<ul class="includes">${list(item.includes, includedHtml)}</ul>`
                   : `<p class="soon">${say("Ask us what is included.")}</p>`
               }
-              <a class="button" href="${bookLink(en(item.name))}">${say("Book {what}", { what: t(item.name) })}</a>
+              <a class="button" href="${bookLink(en(item.name))}" aria-label="${say("Book {what}", { what: t(item.name) })}">${say("Book")}</a>
             </div>
           </dialog>`;
 

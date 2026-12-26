@@ -650,8 +650,8 @@ const EDITORS = {
     form: () => `
       ${languageField("draft.name", "Name")}
       ${languageField("draft.text", "Description", { max: 400, long: true })}
-      ${pictureField("draft.picture", "Picture", { hint: "It is faint behind the words, and clear in the pop-up. 1200 x 750 pixels is best.", size: BACKGROUND })}
-      ${textField("draft.price", "Price", { max: 40, hint: 'Like $20, $20 net, $20 to $40 or From $20. Leave it empty to show "Ask for price".' })}
+      ${pictureField("draft.picture", "Picture", { hint: "It stands next to the words, and in the pop-up. 1200 x 750 pixels is best.", size: BACKGROUND })}
+      ${textField("draft.price", "Price", { max: 40, hint: 'Like $20, $20 to $40 or From $20. Leave it empty to show "Ask for price".' })}
       <h2>What is included</h2>
       <p class="hint">Write the treatment and how many times, like Scaling x2.</p>
       ${draft.includes
