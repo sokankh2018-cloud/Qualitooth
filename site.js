@@ -299,12 +299,14 @@ function drawSite(content, preview) {
       const wide = 12 / small;
       return [`${(index - 2 - tall) * wide + 1} / span ${wide}`, "3"];
     };
+    // On a phone the first photo is as wide as the screen. The others share rows of 6 parts
+    const phone = [6, ...[[], [6], [4, 2], [2, 2, 2], [3, 3, 3, 3], [4, 2, 2, 2, 2], [2, 2, 2, 2, 2, 2], [4, 2, 2, 2, 3, 3, 2]][count - 1]];
     return `
           <section class="team" id="team-photos">
             <${h}>${say(texts.photosTitle)}</${h}><p>${say(texts.photosText)}</p>
             <ul class="team-photos">
               ${list(photos.map((photo, index) => [photo, index + 1, ...spot(index)]), ([photo, number, column, row]) => `
-                <li style="--column: ${column}; --row: ${row}">${
+                <li class="phone-${phone[number - 1]}" style="--column: ${column}; --row: ${row}">${
                   photo
                     ? `<img src="${safe(photo)}" alt="${say("Our team, photo {number}", { number })}" loading="lazy">`
                     : `<img class="no-photo" src="images/Logo/tooth.svg" alt="">`
@@ -356,19 +358,45 @@ function drawSite(content, preview) {
         <form id="bookingForm" class="card">
           <label>${say("Your name")}<input name="name" required maxlength="100" autocomplete="name"></label>
           <label>${say("Phone number")}<input name="phone" type="tel" required maxlength="40" autocomplete="tel"></label>
-          <label class="full">${say("What do you need?")}
-            <select name="service" required>
-              <option value="">${say("Please choose")}</option>
-              <optgroup label="${say("Service")}">${list(services, (s) => `<option value="${safe(en(s.name))}">${say(s.name)}</option>`)}</optgroup>
-              <optgroup label="${say("Package")}">${list(allPackages, (p) => `<option value="${safe(en(p.name))}">${say(p.name)}</option>`)}</optgroup>
-              <option value="I am not sure">${say("I am not sure")}</option>
-            </select></label>
+          <label class="full"><span id="choiceLabel">${say("What do you need?")}</span>
+            <span class="choice">
+              <button type="button" aria-haspopup="dialog" aria-labelledby="choiceLabel choiceField"></button>
+              <select id="choiceField" name="service" required tabindex="-1" aria-hidden="true">
+                <option value="">${say("Please choose")}</option>
+                <optgroup label="${say("Service")}">${list(services, (s) => `<option value="${safe(en(s.name))}">${say(s.name)}</option>`)}</optgroup>
+                <optgroup label="${say("Package")}">${list(allPackages, (p) => `<option value="${safe(en(p.name))}">${say(p.name)}</option>`)}</optgroup>
+                <option value="I am not sure">${say("I am not sure")}</option>
+              </select>
+              ${chevron}
+            </span></label>
           <label>${say("Day")}<input name="date" type="date" required></label>
           <label>${say("Time")}<input name="time" type="time" required></label>
           <label class="full">${say("Anything we should know? (optional)")}<textarea name="note" maxlength="500"></textarea></label>
           <button class="button full">${sendLabel}</button>
         </form>`;
-  const popupHtml = `<dialog id="sendPopup" aria-labelledby="sendTitle"></dialog>`;
+
+  /* The list of "What do you need?" in the colors of the website. The phone's own list is grey and
+     cannot be styled. The real field stays under it, so the booking gets the same words as before. */
+  const choiceHtml = ({ name, picture, text }, title = t(name)) => `
+              <li><button type="button" data-choice="${safe(en(name))}">
+                <img ${picture ? `src="${safe(picture)}"` : 'class="no-photo" src="images/Logo/tooth.svg"'} alt="" loading="lazy">
+                <span><b>${safe(title)}</b>${text ? `<small>${say(text)}</small>` : ""}</span>
+                <i aria-hidden="true"></i>
+              </button></li>`;
+  const choicesHtml = (title, choices) => (choices ? `<h3>${say(title)}</h3><ul>${choices}</ul>` : "");
+  const popupHtml = `
+        <dialog id="choicePopup" aria-labelledby="choiceTitle">
+          <div class="choice-top">
+            <h2 id="choiceTitle">${say("What do you need?")}</h2>
+            <button class="popup-close" aria-label="${say("Close")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="choice-list">
+            ${choicesHtml("Service", list(services, (s) => choiceHtml({ ...s, text: s.short })))}
+            ${choicesHtml("Package", list(allPackages, (p) => choiceHtml(p, shortName(p))))}
+            <ul class="not-sure">${choiceHtml({ name: "I am not sure" })}</ul>
+          </div>
+        </dialog>
+        <dialog id="sendPopup" aria-labelledby="sendTitle"></dialog>`;
 
   /* ---------- Pages ---------- */
   const pages = {
@@ -648,6 +676,27 @@ function drawSite(content, preview) {
     const { service, date } = form.elements;
     const wanted = new URLSearchParams(location.search).get("for");
     if ([...service.options].some((option) => option.value === wanted)) service.value = wanted;
+    // "What do you need?" opens our own list
+    const choicePopup = document.getElementById("choicePopup");
+    const choices = [...choicePopup.querySelectorAll("[data-choice]")];
+    const markChoice = () => choices.forEach((choice) => choice.setAttribute("aria-pressed", choice.dataset.choice === service.value));
+    form.querySelector(".choice button").onclick = () => {
+      markChoice();
+      choicePopup.showModal();
+      const chosen = choices.find((choice) => choice.dataset.choice === service.value);
+      choicePopup.querySelector(".choice-list").scrollTop = 0;
+      chosen?.focus({ preventScroll: true });
+      chosen?.scrollIntoView({ block: "center", behavior: "instant" });
+    };
+    choicePopup.onclick = (event) => {
+      const choice = event.target.closest("[data-choice]");
+      if (choice) {
+        service.value = choice.dataset.choice;
+        markChoice();
+        setTimeout(() => choicePopup.close(), 160); // time to see the check mark
+      } else if (event.target === choicePopup || event.target.closest(".popup-close")) choicePopup.close();
+    };
+
     const now = new Date();
     date.min = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
 
@@ -663,7 +712,7 @@ function drawSite(content, preview) {
       popup.showModal();
       popup.querySelector("[data-close]").onclick = () => popup.close();
     };
-    const sendButton = form.querySelector("button");
+    const sendButton = form.querySelector(".button");
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (preview || sendButton.disabled) return;
