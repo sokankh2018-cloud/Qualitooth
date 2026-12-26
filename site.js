@@ -50,10 +50,9 @@ function drawSite(content, preview) {
   // en: the English words, or another language when there is no English
   const en = (text) => (text && typeof text === "object" ? text.en || text.km || text.zh || "" : text || "");
   // t: the words in the visitor's language. say: the same, safe to put inside the page
-  const words = window.TRANSLATIONS || {};
   const t = (any, fill = {}) => {
     const english = en(any);
-    const text = any?.[lang] || (Object.hasOwn(words, english) && words[english][lang]) || english;
+    const text = any?.[lang] || window.translate(english)[lang] || english;
     return text.replace(/\{(\w+)\}/g, (all, key) => fill[key] ?? all);
   };
   const say = (english, fill) => safe(t(english, fill));
@@ -63,6 +62,8 @@ function drawSite(content, preview) {
   const priceWords = (price) => {
     const from = price.match(/^from (.+)$/i);
     const range = price.match(/^(.+) to (.+)$/i);
+    const net = price.match(/^(.+) net$/i);
+    if (net) return say("{price} net", { price: net[1] });
     if (from) return say("From {price}", { price: from[1] });
     if (range) return say("{low} to {high}", { low: range[1], high: range[2] });
     return say(price);
@@ -230,26 +231,52 @@ function drawSite(content, preview) {
             </table>
           </section>`)}`;
 
-  const packagesHtml = (h, small) => list(packageGroups, (group) => `
+  // "Scaling x2": the x2 stands at the end of the line
+  const includedHtml = (thing) => {
+    const [, treatment, count] = t(thing).match(/^(.+) (x\d+)$/) || [];
+    return count ? `<li><span>${safe(treatment)}</span><b>${count}</b></li>` : `<li>${say(thing)}</li>`;
+  };
+  /* The card shows the picture faintly behind the words. A click on the card opens the
+     pop-up with the clear picture and everything that is included. */
+  const packageHtml = (tag, item) => `
+              <li class="package" id="${item.id}">
+                ${item.picture ? `<img src="${safe(item.picture)}" alt="" loading="lazy">` : ""}
+                <${tag}>${say(item.name)}</${tag}>
+                <p>${say(item.text)}</p>
+                <button class="more" data-package="${item.id}" aria-haspopup="dialog" aria-label="${say("See more detail")}: ${say(item.name)}">${say("See more detail")} ${chevron}</button>
+                <div class="package-foot">
+                  <span class="package-price">${item.price ? priceWords(item.price) : say("Ask for price")}</span>
+                  <a class="button small" href="${bookLink(en(item.name))}" aria-label="${say("Book {what}", { what: t(item.name) })}">${say("Book")}</a>
+                </div>
+              </li>`;
+  const packagePopup = (item) => `
+          <dialog class="package-popup" id="${item.id}-popup" aria-labelledby="${item.id}-title">
+            <button class="popup-close" aria-label="${say("Close")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+            ${item.picture ? `<img src="${safe(item.picture)}" alt="" loading="lazy">` : ""}
+            <div class="popup-words">
+              <h2 id="${item.id}-title">${say(item.name)}</h2>
+              <span class="package-price">${item.price ? priceWords(item.price) : say("Ask for price")}</span>
+              <p>${say(item.text)}</p>
+              ${
+                item.includes.length
+                  ? `<ul class="includes">${list(item.includes, includedHtml)}</ul>`
+                  : `<p class="soon">${say("Ask us what is included.")}</p>`
+              }
+              <a class="button" href="${bookLink(en(item.name))}">${say("Book {what}", { what: t(item.name) })}</a>
+            </div>
+          </dialog>`;
+
+  const packagesHtml = (h, small) => `
+          ${en(texts.packagesNote) ? `<p class="packages-note">${say(texts.packagesNote)}</p>` : ""}
+          ${list(
+            packageGroups,
+            (group) => `
           <section class="package-group">
             <${h}>${say(group.title)}</${h}>
-            <ul class="packages">
-              ${list(group.packages, (item) => `
-                <li class="package${item.picture ? " pictured" : ""}" id="${item.id}">${onPicture(item.picture, `
-                  <${small}>${say(item.name)}</${small}>
-                  <p>${say(item.text)}</p>
-                  ${
-                    item.includes.length
-                      ? `<ul class="includes">${list(item.includes, (thing) => `<li>${say(thing)}</li>`)}</ul>`
-                      : `<p class="soon">${say("Ask us what is included.")}</p>`
-                  }
-                  <div class="package-foot">
-                    <span class="package-price">${item.price ? priceWords(item.price) : say("Ask for price")}</span>
-                    <a class="button small${item.picture ? " light" : ""}" href="${bookLink(en(item.name))}" aria-label="${say("Book {what}", { what: t(item.name) })}">${say("Book")}</a>
-                  </div>`)}
-                </li>`)}
-            </ul>
-          </section>`);
+            <ul class="packages">${list(group.packages, (item) => packageHtml(small, item))}</ul>
+          </section>`,
+          )}
+          ${list(allPackages, packagePopup)}`;
 
   const teamHtml = (h) => list(team, (group) => `
           <section class="team" id="${group.id}">
@@ -565,8 +592,26 @@ function drawSite(content, preview) {
       scrollBy({ top: service.getBoundingClientRect().top - before, behavior: "instant" });
     };
   });
+
+  /* ---------- Packages: the pop-up ----------
+     The menu links to a package, for example packages.html#single, also open it. */
+  const openPackage = (id) => document.getElementById(`${id}-popup`)?.showModal();
+  document.querySelectorAll("[data-package]").forEach((button) => {
+    button.onclick = () => openPackage(button.dataset.package);
+  });
+  document.querySelectorAll(".package-popup").forEach((popup) => {
+    popup.onclick = (event) => {
+      // A click on the cross or outside the pop-up closes it
+      if (event.target === popup || event.target.closest(".popup-close")) popup.close();
+    };
+  });
+
   document.querySelectorAll('a[href*="#"]').forEach((link) => {
-    link.addEventListener("click", () => openService(link.hash.slice(1)));
+    link.addEventListener("click", () => {
+      const id = link.hash.slice(1);
+      openService(id);
+      openPackage(id);
+    });
   });
 
   /* ---------- Change the language ----------
@@ -708,6 +753,7 @@ function drawSite(content, preview) {
   if (target) {
     openService(target.id);
     target.scrollIntoView({ behavior: "instant" });
+    if (!memory.get(tab, "languageChange")) openPackage(target.id);
   }
 
   // After a language change: the same place and the same form
@@ -826,6 +872,7 @@ const complete = (data) => ({
   ...window.SITE,
   ...data,
   team: window.realTeam(data?.team || window.SITE.team),
+  packageGroups: window.realPackages(data?.packageGroups || window.SITE.packageGroups),
   contact: { ...window.SITE.contact, ...data?.contact },
   home: { ...window.SITE.home, ...data?.home },
   texts: { ...window.SITE.texts, ...data?.texts },

@@ -164,14 +164,24 @@ window.TRANSLATIONS = {
   "Pre-wedding": { km: "មុនរៀបការ", zh: "婚前" },
   "Pre-pregnancy": { km: "មុនមានផ្ទៃពោះ", zh: "孕前" },
   "Pregnant Women": { km: "ស្ត្រីមានផ្ទៃពោះ", zh: "孕妇" },
-  "Care for one person.": { km: "ការថែទាំសម្រាប់មនុស្សម្នាក់។", zh: "一个人的护理。" },
-  "Come together, as a couple or as friends.": { km: "មកជាមួយគ្នា ជាគូ ឬជាមិត្តភក្តិ។", zh: "情侣、夫妻或朋友一起来。" },
-  "Our first family package.": { km: "កញ្ចប់គ្រួសារទីមួយរបស់យើង។", zh: "我们的第一款家庭套餐。" },
-  "Our second family package.": { km: "កញ្ចប់គ្រួសារទីពីររបស់យើង។", zh: "我们的第二款家庭套餐。" },
-  "Our third family package.": { km: "កញ្ចប់គ្រួសារទីបីរបស់យើង។", zh: "我们的第三款家庭套餐。" },
-  "Get your smile ready for the photos and the big day.": { km: "រៀបចំស្នាមញញឹមរបស់អ្នកសម្រាប់ការថតរូប និងថ្ងៃមង្គលការ។", zh: "为拍照和大喜之日准备好您的笑容。" },
-  "Take care of your teeth before you start a pregnancy.": { km: "ថែទាំធ្មេញរបស់អ្នកមុនពេលមានផ្ទៃពោះ។", zh: "在怀孕之前照顾好您的牙齿。" },
-  "Dental care planned around your pregnancy.": { km: "ការថែទាំធ្មេញដែលរៀបចំឱ្យស្របនឹងការមានផ្ទៃពោះរបស់អ្នក។", zh: "根据您的孕期安排的牙科护理。" },
+  "1 year dental care for one person.": { km: "ការថែទាំធ្មេញរយៈពេល ១ ឆ្នាំ សម្រាប់មនុស្សម្នាក់។", zh: "一年牙科护理，适合一个人。" },
+  "1 year dental care for two people.": { km: "ការថែទាំធ្មេញរយៈពេល ១ ឆ្នាំ សម្រាប់មនុស្សពីរនាក់។", zh: "一年牙科护理，适合两个人。" },
+  "1 year dental care for parents with 1 child.": { km: "ការថែទាំធ្មេញរយៈពេល ១ ឆ្នាំ សម្រាប់ប៉ាម៉ាក់ និងកូន ១ នាក់។", zh: "一年牙科护理，适合父母和 1 个孩子。" },
+  "1 year dental care for parents with 2 children.": { km: "ការថែទាំធ្មេញរយៈពេល ១ ឆ្នាំ សម្រាប់ប៉ាម៉ាក់ និងកូន ២ នាក់។", zh: "一年牙科护理，适合父母和 2 个孩子。" },
+  "1 year dental care for parents with 3 children.": { km: "ការថែទាំធ្មេញរយៈពេល ១ ឆ្នាំ សម្រាប់ប៉ាម៉ាក់ និងកូន ៣ នាក់។", zh: "一年牙科护理，适合父母和 3 个孩子。" },
+  "1 year dental care for 2 persons, before the big day.": { km: "ការថែទាំធ្មេញរយៈពេល ១ ឆ្នាំ សម្រាប់ ២ នាក់ មុនថ្ងៃមង្គលការ។", zh: "婚礼前的一年牙科护理，适合两个人。" },
+  "1 year dental care before you start a pregnancy.": { km: "ការថែទាំធ្មេញរយៈពេល ១ ឆ្នាំ មុនពេលមានផ្ទៃពោះ។", zh: "怀孕前的一年牙科护理。" },
+  "1 year dental care during your pregnancy.": { km: "ការថែទាំធ្មេញរយៈពេល ១ ឆ្នាំ ក្នុងអំឡុងពេលមានផ្ទៃពោះ។", zh: "孕期内的一年牙科护理。" },
+  "Any unused quantity can be transferred to someone else.": {
+    km: "ចំនួនដែលមិនទាន់បានប្រើ អាចផ្ទេរឱ្យអ្នកផ្សេងបាន។",
+    zh: "未使用的次数可以转让给他人。",
+  },
+  "{price} net": { km: "{price} NET", zh: "净价 {price}" },
+  // Treatments in the packages. "Scaling x2" uses the word "Scaling"
+  "Scaling": { km: "សម្អាតធ្មេញ", zh: "洗牙" },
+  "Fluoride application": { km: "បន្ថែមសារធាតុក្លុយអរដល់ធ្មេញ", zh: "涂氟" },
+  "Extraction": { km: "ដកធ្មេញ", zh: "拔牙" },
+  "Panoramic X-ray": { km: "ថតហ្វីលធំ", zh: "全景 X 光" },
   "Ask us what is included.": { km: "សូមសាកសួរយើងអំពីសេវាដែលមានក្នុងកញ្ចប់។", zh: "请向我们咨询套餐内容。" },
   "Ask for price": { km: "សូមសួរតម្លៃ", zh: "请咨询价格" },
   "Book": { km: "កក់", zh: "预约" },
@@ -272,4 +282,14 @@ window.TRANSLATIONS = {
   "Name": { km: "ឈ្មោះ", zh: "姓名" },
   "For": { km: "សម្រាប់", zh: "项目" },
   "Note": { km: "កំណត់ចំណាំ", zh: "备注" },
+};
+
+/* ---------- Do not change anything below ----------
+   Finds the Khmer and Chinese words. "Scaling x2" is "Scaling" with x2 behind it. */
+window.translate = (english) => {
+  const words = window.TRANSLATIONS;
+  const find = (key) => (Object.hasOwn(words, key) ? words[key] : null);
+  const [, name, count] = english.match(/^(.+) (x\d+)$/) || [];
+  const treatment = !find(english) && name && find(name);
+  return treatment ? { km: `${treatment.km} ${count}`, zh: `${treatment.zh} ${count}` } : find(english) || {};
 };

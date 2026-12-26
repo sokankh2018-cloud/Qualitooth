@@ -70,7 +70,7 @@ function ask(title, text, buttonText) {
    Chinese words from data/translations.js: { en: "", km: "", zh: "" }. */
 function text(value) {
   if (value && typeof value === "object") return { en: value.en || "", km: value.km || "", zh: value.zh || "" };
-  const words = (Object.hasOwn(window.TRANSLATIONS, value || "") && window.TRANSLATIONS[value]) || {};
+  const words = window.translate(value || "");
   return { en: value || "", km: words.km || "", zh: words.zh || "" };
 }
 
@@ -99,7 +99,7 @@ function prepare(data) {
       text: text(service.text),
       prices: service.prices.map((row) => ({ name: text(row.name), price: row.price })),
     })),
-    packageGroups: site.packageGroups.map((group) => ({
+    packageGroups: window.realPackages(site.packageGroups).map((group) => ({
       title: text(group.title),
       packages: group.packages.map((item) => ({
         ...item,
@@ -650,9 +650,10 @@ const EDITORS = {
     form: () => `
       ${languageField("draft.name", "Name")}
       ${languageField("draft.text", "Description", { max: 400, long: true })}
-      ${pictureField("draft.picture", "Background picture", { hint: backgroundHint, size: BACKGROUND })}
-      ${textField("draft.price", "Price", { max: 40, hint: 'Like $20, $20 to $40 or From $20. Leave it empty to show "Ask for price".' })}
+      ${pictureField("draft.picture", "Picture", { hint: "It is faint behind the words, and clear in the pop-up. 1200 x 750 pixels is best.", size: BACKGROUND })}
+      ${textField("draft.price", "Price", { max: 40, hint: 'Like $20, $20 net, $20 to $40 or From $20. Leave it empty to show "Ask for price".' })}
       <h2>What is included</h2>
+      <p class="hint">Write the treatment and how many times, like Scaling x2.</p>
       ${draft.includes
         .map(
           (thing, index) => `
@@ -813,6 +814,7 @@ function packagesPage() {
       <h2>Text above the packages</h2>
       ${languageField("texts.packagesLead", "First sentence, on the home page", { max: 200 })}
       ${languageField("texts.packages", "Text", { max: 400, long: true })}
+      ${languageField("texts.packagesNote", "Note above the packages", { max: 200 })}
       ${languageHint}
     </div>`;
 }

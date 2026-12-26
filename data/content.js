@@ -127,29 +127,86 @@ window.SITE = {
   ],
 
   /* ---------- 4. PACKAGES ----------
-     includes: ["Check-up", "Cleaning"] or [] if you do not know yet */
+     price: "$91", or "$91 net" when nothing is added to it
+     includes: "Scaling x2" shows Scaling, and x2 at the end of the line */
   packageGroups: [
     {
       title: "For one or two",
       packages: [
-        { id: "single", name: "Single Package", text: "Care for one person.", price: "", includes: [] },
-        { id: "double", name: "Double Package", text: "Come together, as a couple or as friends.", price: "", includes: [] },
+        {
+          id: "single",
+          name: "Single Package",
+          text: "1 year dental care for one person.",
+          price: "$91 net",
+          picture: "images/Packages/single.jpg",
+          includes: ["Scaling x2", "Filling x2", "Fluoride application x2"],
+        },
+        {
+          id: "double",
+          name: "Double Package",
+          text: "1 year dental care for two people.",
+          price: "$172 net",
+          picture: "images/Packages/double.jpg",
+          includes: ["Scaling x4", "Filling x4", "Fluoride application x4"],
+        },
       ],
     },
     {
       title: "For families",
       packages: [
-        { id: "family-1", name: "Family of 1 Package", text: "Our first family package.", price: "", includes: [] },
-        { id: "family-2", name: "Family of 2 Package", text: "Our second family package.", price: "", includes: [] },
-        { id: "family-3", name: "Family of 3 Package", text: "Our third family package.", price: "", includes: [] },
+        {
+          id: "family-1",
+          name: "Family of 1 Package",
+          text: "1 year dental care for parents with 1 child.",
+          price: "$333 net",
+          picture: "images/Packages/family-1.jpg",
+          includes: ["Scaling x6", "Filling x6", "Sealant x4", "Fluoride application x6"],
+        },
+        {
+          id: "family-2",
+          name: "Family of 2 Package",
+          text: "1 year dental care for parents with 2 children.",
+          price: "$474 net",
+          picture: "images/Packages/family-2.jpg",
+          includes: ["Scaling x8", "Filling x8", "Sealant x8", "Fluoride application x8"],
+        },
+        {
+          id: "family-3",
+          name: "Family of 3 Package",
+          text: "1 year dental care for parents with 3 children.",
+          price: "$605 net",
+          picture: "images/Packages/family-3.jpg",
+          includes: ["Scaling x10", "Filling x10", "Sealant x12", "Fluoride application x10"],
+        },
       ],
     },
     {
       title: "For life's big moments",
       packages: [
-        { id: "pre-wedding", name: "Pre-wedding Package", text: "Get your smile ready for the photos and the big day.", price: "", includes: [] },
-        { id: "pre-pregnancy", name: "Pre-pregnancy Package", text: "Take care of your teeth before you start a pregnancy.", price: "", includes: [] },
-        { id: "pregnant-women", name: "Pregnant Women Package", text: "Dental care planned around your pregnancy.", price: "", includes: [] },
+        {
+          id: "pre-wedding",
+          name: "Pre-wedding Package",
+          text: "1 year dental care for 2 persons, before the big day.",
+          price: "$280",
+          picture: "images/Packages/pre-wedding.jpg",
+          includes: ["Panoramic X-ray x1", "Extraction x2", "Root canal treatment x2", "Filling x4", "Scaling x4"],
+        },
+        {
+          id: "pre-pregnancy",
+          name: "Pre-pregnancy Package",
+          text: "1 year dental care before you start a pregnancy.",
+          price: "$280",
+          picture: "images/Packages/pre-pregnancy.jpg",
+          includes: ["Scaling x2", "Filling x4", "Root canal treatment x2", "Extraction x2", "Panoramic X-ray x1"],
+        },
+        {
+          id: "pregnant-women",
+          name: "Pregnant Women Package",
+          text: "1 year dental care during your pregnancy.",
+          price: "$280",
+          picture: "images/Packages/pregnant-women.jpg",
+          includes: ["Scaling x4", "Filling x4", "Root canal treatment x2", "Extraction x2", "Panoramic X-ray x1"],
+        },
       ],
     },
   ],
@@ -204,6 +261,7 @@ window.SITE = {
     services: "Prices can change with the condition of your teeth. We always tell you the cost before we start.",
     packagesLead: "One plan for you, your family or a special time in your life.",
     packages: "Choose the package that fits you. Not sure which one? Tell us who is coming and we will help you choose.",
+    packagesNote: "Any unused quantity can be transferred to someone else.",
     aboutLead: "Who will look after you",
     about: "Meet the people at {name}.",
     photosTitle: "Meet our team",
@@ -227,3 +285,15 @@ window.realTeam = (team) =>
     const example = (person) => !person.photo && /^(Doctor|Dentist) Name$/.test(person.name?.en ?? person.name);
     return first && group.people.length && group.people.every(example) ? { ...first, name: group.name } : group;
   });
+
+/* A package saved in the admin page without a price, a picture and "what is
+   included" shows the price, picture and words from this file. */
+window.realPackages = (groups) =>
+  groups.map((group) => ({
+    ...group,
+    packages: group.packages.map((item) => {
+      const first = window.SITE.packageGroups.flatMap((other) => other.packages).find((other) => other.id === item.id);
+      const empty = !item.price && !item.includes.length && !item.picture;
+      return first && empty ? { ...first, name: item.name } : item;
+    }),
+  }));
