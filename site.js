@@ -548,13 +548,22 @@ function drawSite(content, preview) {
     button.setAttribute("aria-expanded", open);
     button.querySelector("span").textContent = t(seeMore(open));
   }
+  // Only one service is open: opening one closes the others
   const openService = (id) => {
     const service = document.getElementById(id);
-    if (service?.matches(".service")) setService(service, true);
+    if (!service?.matches(".service")) return;
+    document.querySelectorAll(".service.open").forEach((other) => other !== service && setService(other, false));
+    setService(service, true);
   };
   document.querySelectorAll(".see-more").forEach((button) => {
     const service = button.closest(".service");
-    button.onclick = () => setService(service, !service.classList.contains("open"));
+    button.onclick = () => {
+      if (service.classList.contains("open")) return setService(service, false);
+      // Closing a service above moves the page: keep the tapped one in its place
+      const before = service.getBoundingClientRect().top;
+      openService(service.id);
+      scrollBy({ top: service.getBoundingClientRect().top - before, behavior: "instant" });
+    };
   });
   document.querySelectorAll('a[href*="#"]').forEach((link) => {
     link.addEventListener("click", () => openService(link.hash.slice(1)));
