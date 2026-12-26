@@ -149,7 +149,11 @@ function drawSite(content, preview) {
   const hoursHtml = contact.hours.length
     ? list(contact.hours, (row) => `<span class="hours"><span>${say(row.days)}</span><span>${say(row.time)}</span></span>`)
     : soon;
-  const addressHtml = en(contact.address) ? say(contact.address) : soon;
+  const branches = window.SITE.branches || []; // always from data/content.js
+  // The address from the admin page, or else the address of each branch
+  const addressHtml = en(contact.address)
+    ? say(contact.address)
+    : list(branches, (branch) => `<span class="branch-address"><b>${say(branch.name)}</b><br>${say(branch.address)}</span>`) || soon;
   const detailsHtml = `
     <dl class="details">
       ${channelsHtml}
@@ -277,7 +281,17 @@ function drawSite(content, preview) {
           <div class="buttons"><a class="button" href="${bookingPage}">${say("Book Appointment")}</a><a class="button line-dark" href="${mapsPage}">${say("Open the map")}</a></div>
         </div>`;
 
-  const mapsHtml = `
+  // One map for each branch, next to each other. Without branches: one map of the address.
+  const branchHtml = (h, branch) => `
+          <div class="branch">
+            <${h}>${say(branch.name)}</${h}>
+            <iframe class="map" title="${say("Map to {name}", { name: `${clinic}, ${t(branch.name)}` })}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="${safe(branch.map.replaceAll("!1sen!", `!1s${languages[lang].map}!`))}"></iframe>
+            <div class="map-foot"><p><b>${say("Address")}</b><br>${say(branch.address)}</p>
+              <a class="button" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(en(name))}&destination_place_id=${encodeURIComponent(branch.placeId)}">${say("Get directions")}</a>
+            </div>
+          </div>`;
+  const mapsHtml = (h) => branches.length ? `
+        <div class="branches">${list(branches, (branch) => branchHtml(h, branch))}</div>` : `
         ${mapHtml}
         <div class="map-foot"><p><b>${say("Address")}</b><br>${addressHtml}</p>
           ${place ? `<a class="button" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}">${say("Get directions")}</a>` : ""}
@@ -343,7 +357,7 @@ function drawSite(content, preview) {
 
       <section class="long dark tone-maps" id="maps"><div class="wrap long-part">
         <div class="intro"><h2>${intros.maps[0]}</h2><p>${intros.maps[1]}</p></div>
-        ${mapsHtml}
+        ${mapsHtml("h3")}
       </div></section>
 
       <section class="long tone-booking" id="booking"><div class="wrap long-part two">
@@ -374,7 +388,7 @@ function drawSite(content, preview) {
 
     maps: () => `
       ${top(...intros.maps)}
-      <div class="wrap section">${mapsHtml}</div>`,
+      <div class="wrap section">${mapsHtml("h2")}</div>`,
 
     booking: () => `
       ${top(...intros.booking)}
@@ -661,7 +675,7 @@ function drawSite(content, preview) {
    "wait" hides a thing until it is on the screen, "arrive" plays the animation
    (see style.css). If this does not work, everything is simply visible. */
 const ARRIVING = `.intro > *, .jump a, .service > *, tbody tr, .package-group > :first-child, .package,
-  .team > :not(ul), .person, .team-photos li, .two > :not(.intro), #bookingForm > *, .map, .map-foot, .strip,
+  .team > :not(ul), .person, .team-photos li, .two > :not(.intro), #bookingForm > *, .branch > h2, .branch > h3, .map, .map-foot, .strip,
   .foot > :not(ul), .socials li`;
 
 function bringIn(signal, skipSeen) {

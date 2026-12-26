@@ -203,6 +203,8 @@ window.TRANSLATIONS = {
   "Open the map": { km: "បើកផែនទី", zh: "打开地图" },
   "Get directions": { km: "មើលផ្លូវទៅ", zh: "获取路线" },
   "Map to {name}": { km: "ផែនទីទៅ {name}", zh: "{name}地图" },
+  "Branch 1": { km: "សាខាទី ១", zh: "分院 1" },
+  "Branch 2": { km: "សាខាទី ២", zh: "分院 2" },
   "Our map is coming soon.": { km: "ផែនទីរបស់យើងនឹងមានឆាប់ៗនេះ។", zh: "地图即将上线。" },
   "Phone": { km: "ទូរស័ព្ទ", zh: "电话" },
   "Email": { km: "អ៊ីមែល", zh: "电子邮箱" },

@@ -918,7 +918,7 @@ function contactPage() {
     <div class="card">
       <h2>Address and map</h2>
       ${languageField("contact.address", "Address", { max: 300, long: true })}
-      ${textField("contact.map", "Place on Google Maps", { max: 300, hint: "The name or address exactly as Google Maps shows it. If empty, the map uses the address." })}
+      <p class="hint">If empty, Contact Us shows the addresses of Branch 1 and Branch 2. The two maps and their addresses are in the file data/content.js.</p>
     </div>
     <div class="card">
       <h2>Opening hours</h2>
