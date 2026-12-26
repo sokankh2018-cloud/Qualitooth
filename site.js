@@ -23,6 +23,7 @@ function drawSite(content, preview) {
   // An empty group is not shown
   const packageGroups = content.packageGroups.filter((group) => group.packages.length);
   const team = content.team.filter((group) => group.people.length);
+  const teamPhotos = (content.teamPhotos || []).filter(Boolean).slice(0, 8);
   const page = document.body.dataset.page;
 
   /* ---------- Small helpers ---------- */
@@ -114,6 +115,7 @@ function drawSite(content, preview) {
           <button class="top" aria-expanded="false" aria-controls="drop-about">${say("About Us")} ${chevron}</button>
           <div class="drop" id="drop-about">
             ${list(team, (group) => `<a href="${teamLink(group)}">${say(group.name)}</a>`)}
+            ${teamPhotos.length ? `<a href="about.html#team-photos">${say(texts.photosTitle)}</a>` : ""}
           </div>
         </div>
         <div class="item ${current("contact")}"><a class="top" href="contact.html" ${here("contact")}>${say("Contact Us")}</a></div>
@@ -236,7 +238,38 @@ function drawSite(content, preview) {
           <section class="team" id="${group.id}">
             <${h}>${say(group.name)}</${h}><p>${say(group.text)}</p>
             <ul class="people">${list(group.people, personHtml)}</ul>
-          </section>`);
+          </section>`) + photosHtml(h);
+
+  /* Meet our team: 1 to 8 photos, always one full block without holes.
+     Left: a big photo, small ones under it. Right: a wide photo, tall ones under it.
+     Without photos visitors do not see it. The admin preview shows empty frames. */
+  function photosHtml(h) {
+    const photos = teamPhotos.length || !preview ? teamPhotos : Array(8).fill("");
+    const count = photos.length;
+    if (!count) return "";
+    const small = { 5: 2, 6: 2, 7: 3, 8: 4 }[count] || 0;
+    const tall = Math.max(0, count - 2 - small);
+    // Column and row of each photo. The columns are in style.css: 12 on the left, 2 on the right
+    const spot = (index) => {
+      if (index === 0) return [count === 1 ? "1 / -1" : "1 / 13", small ? "1 / 3" : "1 / 4"];
+      if (index === 1) return ["13 / 15", tall ? "1" : "1 / 4"];
+      if (index < 2 + tall) return [tall === 1 ? "13 / 15" : `${11 + index}`, "2 / 4"];
+      const wide = 12 / small;
+      return [`${(index - 2 - tall) * wide + 1} / span ${wide}`, "3"];
+    };
+    return `
+          <section class="team" id="team-photos">
+            <${h}>${say(texts.photosTitle)}</${h}><p>${say(texts.photosText)}</p>
+            <ul class="team-photos">
+              ${list(photos.map((photo, index) => [photo, index + 1, ...spot(index)]), ([photo, number, column, row]) => `
+                <li style="--column: ${column}; --row: ${row}">${
+                  photo
+                    ? `<img src="${safe(photo)}" alt="${say("Our team, photo {number}", { number })}" loading="lazy">`
+                    : `<img class="no-photo" src="images/Logo/tooth.svg" alt="">`
+                }</li>`)}
+            </ul>
+          </section>`;
+  }
 
   const contactHtml = (h, bookingPage, mapsPage) => `
         <div><${h}>${say("How to reach us")}</${h}>${detailsHtml}</div>
@@ -628,7 +661,7 @@ function drawSite(content, preview) {
    "wait" hides a thing until it is on the screen, "arrive" plays the animation
    (see style.css). If this does not work, everything is simply visible. */
 const ARRIVING = `.intro > *, .jump a, .service > *, tbody tr, .package-group > :first-child, .package,
-  .team > :not(ul), .person, .two > :not(.intro), #bookingForm > *, .map, .map-foot, .strip,
+  .team > :not(ul), .person, .team-photos li, .two > :not(.intro), #bookingForm > *, .map, .map-foot, .strip,
   .foot > :not(ul), .socials li`;
 
 function bringIn(signal, skipSeen) {

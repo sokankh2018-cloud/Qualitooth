@@ -2,7 +2,7 @@
    CLINIC ADMIN
    1. Database or trial mode   5. Services and prices
    2. Login                    6. Packages
-   3. Menu, save and preview   7. Doctors and dentists
+   3. Menu, save and preview   7. Doctors, dentists, team photos
    4. Fields and pop-up        8. Contact, text and password
    9. Pictures                10. Bookings
    ===================================================== */
@@ -12,12 +12,13 @@ const PAGES = {
   services: "Services and prices",
   packages: "Packages",
   team: "Doctors and dentists",
+  photos: "Meet our team",
   contact: "Contact details",
   text: "Text on the pages",
   account: "Password",
 };
 // The part of the home page that the preview shows
-const PREVIEW_PLACE = { services: "services", packages: "packages", team: "about", contact: "contact", text: "top", account: "top" };
+const PREVIEW_PLACE = { services: "services", packages: "packages", team: "about", photos: "team-photos", contact: "contact", text: "top", account: "top" };
 const LANGUAGES = { en: "English", km: "ខ្មែរ", zh: "中文" };
 const WEBSITE_PICTURES = ["images/tooth-3d.webp"];
 
@@ -112,6 +113,7 @@ function prepare(data) {
       text: text(group.text),
       people: group.people.map((person) => ({ ...person, name: text(person.name), position: text(person.position) })),
     })),
+    teamPhotos: [...(site.teamPhotos || [])],
   };
 }
 
@@ -447,6 +449,7 @@ function drawPage() {
     services: servicesPage,
     packages: packagesPage,
     team: teamPage,
+    photos: photosPage,
     contact: contactPage,
     text: textPage,
     account: accountPage,
@@ -822,6 +825,80 @@ function teamPage() {
     </div>`;
 }
 
+/* ---------- Meet our team: the photos under the dentists ---------- */
+const MOST_PHOTOS = 8; // site.js has a place for 8
+
+function photosPage() {
+  const photos = content.teamPhotos;
+  const full = photos.length >= MOST_PHOTOS;
+  return `
+    <div class="card">
+      <div class="line">
+        <h2>${photos.length} of ${MOST_PHOTOS} photos</h2>
+        <button class="button main" data-photos-add ${full ? "disabled" : ""}>Add photos</button>
+        <input type="file" id="photoFiles" accept="image/png,image/jpeg,image/webp" multiple hidden>
+      </div>
+      <p class="hint">You can choose many photos at the same time. Photo 1 is the big one: a photo of the whole team is best. Use ↑ and ↓ to change the places. Without photos, visitors do not see this part.</p>
+      <div>
+        ${photos
+          .map((photo, index) => {
+            const name = `photo ${index + 1}`;
+            return `
+          <div class="item-row with-photo">
+            <img src="${safe(pictureUrl(photo))}" alt="">
+            <div><b>Photo ${index + 1}</b><span>${index === 0 ? "The big photo" : ""}</span></div>
+            <div class="row-buttons">
+              <button data-move="teamPhotos" data-index="${index}" data-by="-1" aria-label="Move ${name} up" ${index === 0 ? "disabled" : ""}>↑</button>
+              <button data-move="teamPhotos" data-index="${index}" data-by="1" aria-label="Move ${name} down" ${index === photos.length - 1 ? "disabled" : ""}>↓</button>
+              <button data-picture="teamPhotos.${index}" data-picture-size="${BACKGROUND}" aria-label="Change ${name}">Change</button>
+              <button data-photo-remove="${index}" aria-label="Remove ${name}">Remove</button>
+            </div>
+          </div>`;
+          })
+          .join("")}
+      </div>
+    </div>
+    <div class="card">
+      <h2>Text above the photos</h2>
+      ${languageField("texts.photosTitle", "Title")}
+      ${languageField("texts.photosText", "Text under the title", { max: 300 })}
+      ${languageHint}
+    </div>`;
+}
+
+get("page").addEventListener("change", async (event) => {
+  if (event.target.id !== "photoFiles") return;
+  const chosen = [...event.target.files];
+  const files = chosen.slice(0, MOST_PHOTOS - content.teamPhotos.length);
+  const button = document.querySelector("[data-photos-add]");
+  button.disabled = true;
+  let problem = files.length < chosen.length ? `Only ${MOST_PHOTOS} photos fit here. The other photos were not added.` : "";
+  const added = [];
+  for (const [index, file] of files.entries()) {
+    button.textContent = `Uploading ${index + 1} of ${files.length}...`;
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      problem = `"${file.name}" did not open. Please use a JPG, PNG or WebP picture.`;
+      continue;
+    }
+    try {
+      added.push(await uploadPicture(shrinkPicture(bitmap, BACKGROUND), BACKGROUND));
+    } catch (error) {
+      problem = error.message;
+      break;
+    }
+  }
+  if (!content) return; // logged out while it was uploading
+  content.teamPhotos.push(...added.slice(0, MOST_PHOTOS - content.teamPhotos.length));
+  if (page === "photos") drawPage();
+  changed();
+  if (page === "photos") updatePreview("team-photos");
+  if (problem) showMessage(problem, true);
+  else showMessage('Photos added. Now click "Save to website".');
+});
+
 /* =====================================================
    8. CONTACT, TEXT AND PASSWORD
    ===================================================== */
@@ -974,6 +1051,12 @@ document.addEventListener("click", async (event) => {
       changed();
     }, Number(data.pictureSize));
   }
+  if ("photosAdd" in data) get("photoFiles").click();
+  if (data.photoRemove) {
+    content.teamPhotos.splice(Number(data.photoRemove), 1);
+    drawPage();
+    changed();
+  }
   if (data.pictureRemove) {
     write(data.pictureRemove, "");
     drawEditor();
@@ -1014,7 +1097,7 @@ function choosePicture(done, size) {
   const popup = get("picturePopup");
   const people = content.team.flatMap((group) => group.people.map((person) => person.photo));
   const backgrounds = [...content.services, ...content.packageGroups.flatMap((group) => group.packages)].map((item) => item.picture);
-  const pictures = [...new Set([...backgrounds, ...people, content.home.image, ...WEBSITE_PICTURES])].filter(Boolean);
+  const pictures = [...new Set([...backgrounds, ...people, ...content.teamPhotos, content.home.image, ...WEBSITE_PICTURES])].filter(Boolean);
   popup.innerHTML = `
     <div>
       <h1>Choose a picture</h1>
@@ -1048,14 +1131,27 @@ function choosePicture(done, size) {
   };
 }
 
-function checkPicture(bitmap, done, size) {
-  const popup = get("picturePopup");
+function shrinkPicture(bitmap, size) {
   const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
 
+// Gives the address of the uploaded picture
+async function uploadPicture(canvas, size) {
+  const make = (type) => new Promise((ready) => canvas.toBlob(ready, type, 0.86));
+  let file = await make("image/webp");
+  // Some browsers make a very big PNG instead of a WebP
+  if (file.type === "image/png" && size === BACKGROUND) file = await make("image/jpeg");
+  return (await server("upload", file)).path;
+}
+
+function checkPicture(bitmap, done, size) {
+  const popup = get("picturePopup");
+  const canvas = shrinkPicture(bitmap, size);
   popup.innerHTML = `
     <div>
       <h1>Your picture</h1>
@@ -1072,11 +1168,7 @@ function checkPicture(bitmap, done, size) {
     get("pictureUse").disabled = true;
     get("pictureUse").textContent = "Uploading...";
     try {
-      const make = (type) => new Promise((ready) => canvas.toBlob(ready, type, 0.86));
-      let file = await make("image/webp");
-      // Some browsers make a very big PNG instead of a WebP
-      if (file.type === "image/png" && size === BACKGROUND) file = await make("image/jpeg");
-      const { path } = await server("upload", file);
+      const path = await uploadPicture(canvas, size);
       popup.close();
       done(path);
     } catch (error) {

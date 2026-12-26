@@ -164,6 +164,11 @@ window.SITE = {
     },
   ],
 
+  /* ---------- MEET OUR TEAM: PHOTOS UNDER THE DENTISTS ----------
+     Add them in the admin page, at "Meet our team". 8 photos is the most.
+     Without photos, visitors do not see this part. */
+  teamPhotos: [],
+
   /* ---------- 6. TEXT ON THE PAGES ----------
      Keep {name}: the website puts the clinic name there. */
   texts: {
@@ -172,6 +177,8 @@ window.SITE = {
     packages: "Choose the package that fits you. Not sure which one? Tell us who is coming and we will help you choose.",
     aboutLead: "Who will look after you",
     about: "Meet the people at {name}.",
+    photosTitle: "Meet our team",
+    photosText: "A few moments from our clinic.",
     contact: "Ask a question, change your appointment or tell us about a tooth that hurts.",
     visitTitle: "Want to visit?",
     visitText: "Book a time first, so you do not have to wait.",
