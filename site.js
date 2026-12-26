@@ -77,8 +77,8 @@ function drawSite(content, preview) {
 
   const serviceLink = (service) => `services.html#${service.id}`;
   const packageLink = (item) => `packages.html#${item.id}`;
-  // The menu heading already says "Packages", so "Single Package" is just "Single" there
-  const menuName = (item) => t(item.name).replace(/ Package$|^កញ្ចប់|套餐/, "").trim() || t(item.name);
+  // The heading already says "Packages", so "Single Package" is just "Single" in the menu and on the card
+  const shortName = (item) => t(item.name).replace(/ Package$|^កញ្ចប់|套餐/, "").trim() || t(item.name);
   const teamLink = (group) => `about.html#${group.id}`;
   const bookLink = (choice) => `booking.html?for=${encodeURIComponent(choice)}`;
 
@@ -107,7 +107,7 @@ function drawSite(content, preview) {
             <div>
               <a class="drop-title" href="packages.html" ${here("packages")}>${say("Packages")}</a>
               <div class="drop-columns">
-                ${list(allPackages, (item) => `<a href="${packageLink(item)}">${safe(menuName(item))}</a>`)}
+                ${list(allPackages, (item) => `<a href="${packageLink(item)}">${safe(shortName(item))}</a>`)}
               </div>
             </div>
           </div>
@@ -239,7 +239,7 @@ function drawSite(content, preview) {
   const packageHtml = (tag, item) => `
               <li class="package" id="${item.id}">
                 ${item.picture ? `<img src="${safe(item.picture)}" alt="" loading="lazy">` : ""}
-                <${tag}>${say(item.name)}</${tag}>
+                <${tag}>${safe(shortName(item))}</${tag}>
                 <p>${say(item.text)}</p>
                 <button class="more" data-package="${item.id}" aria-haspopup="dialog" aria-label="${say("See more detail")}: ${say(item.name)}">${say("See more detail")} ${chevron}</button>
                 <div class="package-foot">
