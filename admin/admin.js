@@ -107,7 +107,7 @@ function prepare(data) {
         includes: item.includes.map(text),
       })),
     })),
-    team: site.team.map((group) => ({
+    team: window.realTeam(site.team).map((group) => ({
       ...group,
       name: text(group.name),
       text: text(group.text),

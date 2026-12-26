@@ -748,6 +748,7 @@ const readSaved = (key) => {
 const complete = (data) => ({
   ...window.SITE,
   ...data,
+  team: window.realTeam(data?.team || window.SITE.team),
   contact: { ...window.SITE.contact, ...data?.contact },
   home: { ...window.SITE.home, ...data?.home },
   texts: { ...window.SITE.texts, ...data?.texts },

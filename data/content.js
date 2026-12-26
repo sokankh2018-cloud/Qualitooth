@@ -145,11 +145,12 @@ window.SITE = {
     {
       id: "doctor",
       name: "Doctor",
-      text: "The doctors who lead your treatment.",
+      text: "The co-founders of our clinic.",
       people: [
-        { name: "Doctor Name", position: "Position", photo: "" },
-        { name: "Doctor Name", position: "Position", photo: "" },
-        { name: "Doctor Name", position: "Position", photo: "" },
+        { name: "Keo Lundi, DBA", position: "Co-founder", photo: "images/Doctors and dentists/keo-lundi.jpg" },
+        { name: "Dr. Cheang Mengchou", position: "Co-founder & Prosthodontist", photo: "images/Doctors and dentists/cheang-mengchou.jpg" },
+        { name: "Dr. Cheang Pengleang", position: "Co-founder & Oral Surgeon", photo: "images/Doctors and dentists/cheang-pengleang.jpg" },
+        { name: "Dr. Heng Sreynich", position: "Co-founder & Orthodontist", photo: "images/Doctors and dentists/heng-sreynich.jpg" },
       ],
     },
     {
@@ -157,9 +158,12 @@ window.SITE = {
       name: "Dentist",
       text: "The dentists who look after you at every visit.",
       people: [
-        { name: "Dentist Name", position: "Position", photo: "" },
-        { name: "Dentist Name", position: "Position", photo: "" },
-        { name: "Dentist Name", position: "Position", photo: "" },
+        { name: "Dr. Chhay Kim", position: "Dentist", photo: "images/Doctors and dentists/chhay-kim.jpg" },
+        { name: "Dr. Sambath Darady", position: "Dentist", photo: "images/Doctors and dentists/sambath-darady.jpg" },
+        { name: "Dr. Bun Gechkeang", position: "Dentist", photo: "images/Doctors and dentists/bun-gechkeang.jpg" },
+        { name: "Dr. Lim Vouch", position: "Dentist", photo: "images/Doctors and dentists/lim-vouch.jpg" },
+        { name: "Dr. Ham Menglin", position: "Dentist", photo: "images/Doctors and dentists/ham-menglin.jpg" },
+        { name: "Dr. Srun Somavutin", position: "Dentist", photo: "images/Doctors and dentists/srun-somavutin.jpg" },
       ],
     },
   ],
@@ -167,7 +171,16 @@ window.SITE = {
   /* ---------- MEET OUR TEAM: PHOTOS UNDER THE DENTISTS ----------
      Add them in the admin page, at "Meet our team". 8 photos is the most.
      Without photos, visitors do not see this part. */
-  teamPhotos: [],
+  teamPhotos: [
+    "images/Meet our team/1-whole-team.jpg",
+    "images/Meet our team/2-front-desk.jpg",
+    "images/Meet our team/3-hands.jpg",
+    "images/Meet our team/4-four-smiles.jpg",
+    "images/Meet our team/5-navy-team.jpg",
+    "images/Meet our team/6-white-coats.jpg",
+    "images/Meet our team/7-two-at-work.jpg",
+    "images/Meet our team/8-with-tools.jpg",
+  ],
 
   /* ---------- 6. TEXT ON THE PAGES ----------
      Keep {name}: the website puts the clinic name there. */
@@ -188,3 +201,13 @@ window.SITE = {
     readyText: "Choose a day and a time that work for you.",
   },
 };
+
+/* ---------- Do not change anything below ----------
+   A group saved in the admin page that still has only the first example people
+   ("Doctor Name", "Dentist Name") shows the real people from this file. */
+window.realTeam = (team) =>
+  team.map((group) => {
+    const first = window.SITE.team.find((item) => item.id === group.id);
+    const example = (person) => !person.photo && /^(Doctor|Dentist) Name$/.test(person.name?.en ?? person.name);
+    return first && group.people.length && group.people.every(example) ? { ...first, name: group.name } : group;
+  });
