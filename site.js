@@ -36,10 +36,12 @@ function drawSite(content, preview) {
      A text from data/content.js is only English: its Khmer and Chinese words are
      in data/translations.js. The visitor's choice is kept for the next page. */
   const languages = {
-    km: { label: "ខ្មែរ", html: "km", map: "km" },
-    en: { label: "English", html: "en", map: "en" },
-    zh: { label: "中文", html: "zh-Hans", map: "zh-CN" },
+    km: { label: "ខ្មែរ", short: "KH", html: "km", map: "km" },
+    en: { label: "English", short: "EN", html: "en", map: "en" },
+    zh: { label: "中文", short: "CN", html: "zh-Hans", map: "zh-CN" },
   };
+  // The full name on a computer, the short name on a phone (see style.css)
+  const languageName = ({ label, short }) => `<span class="full-name">${label}</span><span class="short-name">${short}</span>`;
   const address = new URL(location.href);
   const asked = [preview?.lang, address.searchParams.get("lang"), memory.get(local, "language")];
   const lang = asked.find((code) => Object.hasOwn(languages, code || "")) || "en";
@@ -125,10 +127,10 @@ function drawSite(content, preview) {
       <div class="item has-drop lang">
         <button class="top" aria-expanded="false" aria-controls="drop-lang" aria-label="${say("Language")}: ${languages[lang].label}">
           <svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>
-          <span lang="${languages[lang].html}">${languages[lang].label}</span> ${chevron}
+          <span lang="${languages[lang].html}">${languageName(languages[lang])}</span> ${chevron}
         </button>
         <div class="drop" id="drop-lang">
-          ${list(Object.entries(languages), ([code, { label, html }]) => `<button data-lang="${code}" lang="${html}" ${code === lang ? 'aria-current="true"' : ""}>${label}</button>`)}
+          ${list(Object.entries(languages), ([code, language]) => `<button data-lang="${code}" lang="${language.html}" aria-label="${language.label}" ${code === lang ? 'aria-current="true"' : ""}>${languageName(language)}</button>`)}
         </div>
       </div>
     </header>`;
@@ -149,11 +151,11 @@ function drawSite(content, preview) {
   const hoursHtml = contact.hours.length
     ? list(contact.hours, (row) => `<span class="hours"><span>${say(row.days)}</span><span>${say(row.time)}</span></span>`)
     : soon;
-  const branches = window.SITE.branches || []; // always from data/content.js
+  const branches = content.branches || [];
   // The address from the admin page, or else the address of each branch
   const addressHtml = en(contact.address)
     ? say(contact.address)
-    : list(branches, (branch) => `<span class="branch-address"><b>${say(branch.name)}</b><br>${say(branch.address)}</span>`) || soon;
+    : list(branches, (branch) => `<span class="branch-address"><b>${say(branch.name)}</b><br>${say(branch.address) || soon}</span>`) || soon;
   const detailsHtml = `
     <dl class="details">
       ${channelsHtml}
@@ -162,9 +164,10 @@ function drawSite(content, preview) {
     </dl>`;
 
   const place = contact.map || en(contact.address);
+  const noMap = `<div class="map map-empty"><img src="images/Logo/tooth.svg" alt=""><p>${say("Our map is coming soon.")}</p></div>`;
   const mapHtml = place
     ? `<iframe class="map" title="${say("Map to {name}", { name: clinic })}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(place)}&hl=${languages[lang].map}&output=embed"></iframe>`
-    : `<div class="map map-empty"><img src="images/Logo/tooth.svg" alt=""><p>${say("Our map is coming soon.")}</p></div>`;
+    : noMap;
 
   /* ---------- Parts of pages ---------- */
   const top = (title, text) => `
@@ -281,13 +284,29 @@ function drawSite(content, preview) {
           <div class="buttons"><a class="button" href="${bookingPage}">${say("Book Appointment")}</a><a class="button line-dark" href="${mapsPage}">${say("Open the map")}</a></div>
         </div>`;
 
+  // Only a map from Google is shown, in the visitor's language
+  const branchMap = (branch) =>
+    branch.map.startsWith("https://www.google.com/maps/embed?pb=")
+      ? `<iframe class="map" title="${say("Map to {name}", { name: `${clinic}, ${t(branch.name)}` })}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="${safe(branch.map.replace(/!1s[a-z]{2}(-\w+)?(?=!2s)/g, `!1s${languages[lang].map}`))}"></iframe>`
+      : noMap;
+  // The map link has the number of the place in it. "Get directions" needs that number,
+  // because both branches have the same name on Google Maps. Without it: the address.
+  const directions = (branch) => {
+    const [, first, second] = branch.map.match(/!1s0x([0-9a-f]+)(?:%3A|:)0x([0-9a-f]+)/i) || [];
+    const link = "https://www.google.com/maps/dir/?api=1&destination=";
+    if (!first || /^0+$/.test(first)) return link + encodeURIComponent(en(branch.address) || en(name));
+    const bytes = (hex) => hex.padStart(16, "0").match(/../g).reverse().map((pair) => String.fromCharCode(parseInt(pair, 16))).join("");
+    const id = btoa(`\x0a\x12\x09${bytes(first)}\x11${bytes(second)}`).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return `${link}${encodeURIComponent(en(name))}&destination_place_id=${id}`;
+  };
+
   // One map for each branch, next to each other. Without branches: one map of the address.
   const branchHtml = (h, branch) => `
           <div class="branch">
             <${h}>${say(branch.name)}</${h}>
-            <iframe class="map" title="${say("Map to {name}", { name: `${clinic}, ${t(branch.name)}` })}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="${safe(branch.map.replaceAll("!1sen!", `!1s${languages[lang].map}!`))}"></iframe>
-            <div class="map-foot"><p><b>${say("Address")}</b><br>${say(branch.address)}</p>
-              <a class="button" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(en(name))}&destination_place_id=${encodeURIComponent(branch.placeId)}">${say("Get directions")}</a>
+            ${branchMap(branch)}
+            <div class="map-foot"><p><b>${say("Address")}</b><br>${say(branch.address) || soon}</p>
+              <a class="button" target="_blank" rel="noopener" href="${safe(directions(branch))}">${say("Get directions")}</a>
             </div>
           </div>`;
   const mapsHtml = (h) => branches.length ? `

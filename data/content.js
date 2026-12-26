@@ -29,20 +29,17 @@ window.SITE = {
   },
 
   /* ---------- BRANCHES: THE MAPS ON THE WEBSITE ----------
-     These are always used from this file. They are not in the admin page.
-     map: in Google Maps click Share, then "Embed a map", and copy only the link after src=
-     placeId: the Google number of the place, for the "Get directions" button */
+     Change them in the admin page, at "Maps".
+     map: in Google Maps click Share, then "Embed a map", and copy only the link after src= */
   branches: [
     {
       name: "Branch 1",
       address: "79 Street 608, Phnom Penh 120408",
-      placeId: "ChIJp3kLMxVRCTERSkM0a4r9hLY",
       map: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2501.1654024668205!2d104.8930911936668!3d11.572392753953169!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31095115330b79a7%3A0xb684fd8a6b34434a!2sQualitooth%20Dental%20Clinic!5e1!3m2!1sen!2skh!4v1798253077322!5m2!1sen!2skh",
     },
     {
       name: "Branch 2",
       address: "114, St. 193 corner of St. 366, Sangkat Tuol Svay Prey, 1, Phnom Penh 121306",
-      placeId: "ChIJvySNT8BRCTERgkyNly_A6kw",
       map: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d6026.418235248292!2d104.91056287653178!3d11.547981028762608!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x310951c04f8d24bf%3A0x4ceac02f978d4c82!2sQualitooth%20Dental%20Clinic!5e1!3m2!1sen!2skh!4v1798251851693!5m2!1sen!2skh",
     },
   ],

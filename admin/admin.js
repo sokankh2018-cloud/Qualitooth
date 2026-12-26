@@ -3,7 +3,7 @@
    1. Database or trial mode   5. Services and prices
    2. Login                    6. Packages
    3. Menu, save and preview   7. Doctors, dentists, team photos
-   4. Fields and pop-up        8. Contact, text and password
+   4. Fields and pop-up        8. Contact, maps, text, password
    9. Pictures                10. Bookings
    ===================================================== */
 const ROOT = document.documentElement.dataset.root; // where the website is
@@ -14,11 +14,12 @@ const PAGES = {
   team: "Doctors and dentists",
   photos: "Meet our team",
   contact: "Contact details",
+  maps: "Maps",
   text: "Text on the pages",
   account: "Password",
 };
 // The part of the home page that the preview shows
-const PREVIEW_PLACE = { services: "services", packages: "packages", team: "about", photos: "team-photos", contact: "contact", text: "top", account: "top" };
+const PREVIEW_PLACE = { services: "services", packages: "packages", team: "about", photos: "team-photos", contact: "contact", maps: "maps", text: "top", account: "top" };
 const LANGUAGES = { en: "English", km: "ខ្មែរ", zh: "中文" };
 const WEBSITE_PICTURES = ["images/tooth-3d.webp"];
 
@@ -114,6 +115,7 @@ function prepare(data) {
       people: group.people.map((person) => ({ ...person, name: text(person.name), position: text(person.position) })),
     })),
     teamPhotos: [...(site.teamPhotos || [])],
+    branches: (site.branches || []).map((branch) => ({ name: text(branch.name), address: text(branch.address), map: branch.map })),
   };
 }
 
@@ -451,6 +453,7 @@ function drawPage() {
     team: teamPage,
     photos: photosPage,
     contact: contactPage,
+    maps: mapsPage,
     text: textPage,
     account: accountPage,
   }[page]();
@@ -611,7 +614,11 @@ const rowButtons = (kind, path, index, count, name) => `
 const newId = (kind) => `${kind}-${Date.now().toString(36)}`;
 const empty = () => text("");
 
-/* What the pop-up shows for each kind of item. "clean" runs before the item is kept. */
+// Keeps only the link of the map from the code that Google Maps gives
+const googleMap = (code) => code.match(/https:\/\/www\.google\.com\/maps\/embed\?pb=[^"'\s<>&]+/)?.[0] || "";
+
+/* What the pop-up shows for each kind of item. "check" gives the problem, when there is one.
+   "clean" runs before the item is kept. */
 const EDITORS = {
   service: {
     name: "service",
@@ -669,6 +676,27 @@ const EDITORS = {
     lines: {},
     clean: () => {},
   },
+  branch: {
+    name: "branch",
+    create: () => ({ name: empty(), address: empty(), map: "" }),
+    form: () => `
+      ${languageField("draft.name", "Name")}
+      ${languageField("draft.address", "Address", { max: 300, long: true })}
+      <label class="full">${draft.map ? "New Google map" : "Google map"}
+        <textarea data-field="draft.paste" maxlength="5000" spellcheck="false" placeholder="&lt;iframe src=&quot;https://www.google.com/maps/embed?pb=...">${safe(draft.paste || "")}</textarea>
+        <span class="hint">In Google Maps, open the clinic. Click Share, then "Embed a map", then "Copy HTML". Paste it here.${draft.map ? " Leave this empty to keep the map you have now." : ""}</span>
+      </label>`,
+    lines: {},
+    check: ({ paste = "", map }) => {
+      if (paste.trim() && !googleMap(paste))
+        return 'This is not a map code from Google Maps. Click Share, then "Embed a map", then "Copy HTML".';
+      return paste.trim() || map ? "" : "Please paste the map code from Google Maps.";
+    },
+    clean: (item) => {
+      item.map = googleMap(item.paste || "") || item.map;
+      delete item.paste;
+    },
+  },
 };
 
 let editing; // which list and which item the pop-up changes
@@ -702,6 +730,11 @@ function drawEditor() {
     event.preventDefault();
     if (!english(draft.name).trim()) {
       get("editError").textContent = "Please write a name.";
+      return;
+    }
+    const problem = editor.check?.(draft);
+    if (problem) {
+      get("editError").textContent = problem;
       return;
     }
     editor.clean(draft);
@@ -916,9 +949,9 @@ function contactPage() {
       ${textField("contact.facebook", "Facebook page", { max: 300, hint: "The full link, starting with https://" })}
     </div>
     <div class="card">
-      <h2>Address and map</h2>
+      <h2>Address</h2>
       ${languageField("contact.address", "Address", { max: 300, long: true })}
-      <p class="hint">If empty, Contact Us shows the addresses of Branch 1 and Branch 2. The two maps and their addresses are in the file data/content.js.</p>
+      <p class="hint">If empty, Contact Us shows the address of each branch. Change the branches and their maps at "Maps" in the menu.</p>
     </div>
     <div class="card">
       <h2>Opening hours</h2>
@@ -935,11 +968,40 @@ function contactPage() {
       <div><button class="button" data-hours-add>Add opening hours</button></div>
     </div>
     <div class="card">
-      <h2>Text on the contact and maps pages</h2>
+      <h2>Text on the contact page</h2>
       ${languageField("texts.contact", "Text above the contact details", { max: 400, long: true })}
       ${languageField("texts.visitTitle", "Title of the booking box")}
       ${languageField("texts.visitText", "Text in the booking box", { max: 300 })}
-      ${languageField("texts.maps", "Text above the map", { max: 300 })}
+      ${languageHint}
+    </div>`;
+}
+
+/* ---------- Maps: one map for each branch ---------- */
+function mapsPage() {
+  const { branches } = content;
+  return `
+    <div class="card">
+      <div class="line">
+        <h2>${branches.length} ${branches.length === 1 ? "branch" : "branches"}</h2>
+        <button class="button main" data-edit="branch" data-path="branches" data-index="new">Add branch</button>
+      </div>
+      <p class="hint">Click Edit to change the name, the address or the map of a branch. On a computer, two maps are next to each other. On a phone, they are one under the other.</p>
+      <div>
+        ${branches
+          .map((branch, index) => {
+            const name = safe(english(branch.name));
+            return `
+          <div class="item-row">
+            <div><b>${name}</b><span>${safe(english(branch.address) || "No address yet")}</span></div>
+            ${rowButtons("branch", "branches", index, branches.length, name)}
+          </div>`;
+          })
+          .join("")}
+      </div>
+    </div>
+    <div class="card">
+      <h2>Text above the maps</h2>
+      ${languageField("texts.maps", "Text", { max: 300 })}
       <p class="hint">Keep {name}. The website writes the clinic name there.</p>
       ${languageHint}
     </div>`;
