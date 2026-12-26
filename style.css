@@ -306,6 +306,13 @@ td b { color: var(--navy); font-weight: 700; }
 .photo .no-photo { width: 46%; height: 46%; object-fit: contain; opacity: 0.35; }
 .person b { margin-top: 24px; font-size: 25px; font-weight: 500; line-height: 1.2; }
 .position { margin-top: 10px; font-size: 18px; }
+/* On a computer all 6 dentists stand in one row */
+@media (min-width: 961px) {
+  #dentist .people { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+  #dentist .person { aspect-ratio: auto; padding: 20px 8px 24px; border-radius: 24px; }
+  #dentist .person b { margin-top: 18px; font-size: clamp(14px, 1.4vw, 17px); text-wrap: balance; }
+  #dentist .position { margin-top: 6px; font-size: 15px; }
+}
 
 /* ---------- Meet our team: site.js gives each photo its column and row ---------- */
 .team-photos {
@@ -522,15 +529,21 @@ a.social:hover b { text-decoration: underline; text-underline-offset: 4px; }
   #dentist .person { padding: 10px 5px 14px; border-radius: 18px; }
   #dentist .person b { font-size: 14px; margin-top: 10px; text-wrap: balance; }
   #dentist .position { font-size: 13px; margin-top: 4px; }
+  /* "Want to visit?": both buttons in one row */
+  .card .buttons { flex-wrap: nowrap; gap: 8px; }
+  .card .buttons .button { flex: 1 1 auto; padding-inline: 12px; font-size: 15px; white-space: nowrap; }
 }
 @media (max-width: 400px) {
   .globe { display: none; }
   form { grid-template-columns: minmax(0, 1fr); }
+  .card .buttons .button { padding-inline: 10px; font-size: 14px; }
 }
 @media (max-width: 370px) {
   /* small phones: both buttons of the banner stay on one line */
   .hero .buttons { gap: 8px; }
   .hero .button { padding-inline: 14px; }
+  .card .buttons { gap: 6px; margin-inline: -6px; }
+  .card .buttons .button { padding-inline: 6px; }
 }
 
 /* ---------- Khmer and Chinese ----------

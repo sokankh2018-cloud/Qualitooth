@@ -920,6 +920,7 @@ const complete = (data) => ({
   ...data,
   team: window.realTeam(data?.team || window.SITE.team),
   packageGroups: window.realPackages(data?.packageGroups || window.SITE.packageGroups),
+  branches: window.realBranches(data?.branches || window.SITE.branches),
   contact: { ...window.SITE.contact, ...data?.contact },
   home: { ...window.SITE.home, ...data?.home },
   texts: { ...window.SITE.texts, ...data?.texts },

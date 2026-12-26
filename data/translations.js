@@ -214,8 +214,16 @@ window.TRANSLATIONS = {
   "Open the map": { km: "បើកផែនទី", zh: "打开地图" },
   "Get directions": { km: "មើលផ្លូវទៅ", zh: "获取路线" },
   "Map to {name}": { km: "ផែនទីទៅ {name}", zh: "{name}地图" },
-  "Branch 1": { km: "សាខាទី ១", zh: "分院 1" },
-  "Branch 2": { km: "សាខាទី ២", zh: "分院 2" },
+  "Tuol Kouk Branch": { km: "សាខាទួលគោក", zh: "Tuol Kouk 分院" },
+  "Tuol Svay Prey Branch": { km: "សាខាទួលស្វាយព្រៃ", zh: "Tuol Svay Prey 分院" },
+  "#79, St. 608, Sangkat Boeng Kak 2, Khan Tuol Kouk, Phnom Penh, Cambodia": {
+    km: "លេខ ៧៩ ផ្លូវ ៦០៨ សង្កាត់បឹងកក់ ២ ខណ្ឌទួលគោក រាជធានីភ្នំពេញ កម្ពុជា",
+    zh: "柬埔寨金边 Tuol Kouk 区 Boeng Kak 2 分区 608 街 79 号",
+  },
+  "#114, St. 193 corner 366, Sangkat Tuol Svay Prey 1, Khan Boeng Keng Kang, Phnom Penh, Cambodia": {
+    km: "លេខ ១១៤ ផ្លូវ ១៩៣ កែងផ្លូវ ៣៦៦ សង្កាត់ទួលស្វាយព្រៃ ១ ខណ្ឌបឹងកេងកង រាជធានីភ្នំពេញ កម្ពុជា",
+    zh: "柬埔寨金边 Boeng Keng Kang 区 Tuol Svay Prey 1 分区 193 街 114 号（366 街拐角）",
+  },
   "Our map is coming soon.": { km: "ផែនទីរបស់យើងនឹងមានឆាប់ៗនេះ។", zh: "地图即将上线。" },
   "Phone": { km: "ទូរស័ព្ទ", zh: "电话" },
   "Email": { km: "អ៊ីមែល", zh: "电子邮箱" },

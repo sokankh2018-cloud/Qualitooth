@@ -115,7 +115,7 @@ function prepare(data) {
       people: group.people.map((person) => ({ ...person, name: text(person.name), position: text(person.position) })),
     })),
     teamPhotos: [...(site.teamPhotos || [])],
-    branches: (site.branches || []).map((branch) => ({ name: text(branch.name), address: text(branch.address), map: branch.map })),
+    branches: window.realBranches(site.branches || []).map((branch) => ({ name: text(branch.name), address: text(branch.address), map: branch.map })),
   };
 }
 

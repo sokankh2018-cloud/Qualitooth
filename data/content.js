@@ -33,13 +33,13 @@ window.SITE = {
      map: in Google Maps click Share, then "Embed a map", and copy only the link after src= */
   branches: [
     {
-      name: "Branch 1",
-      address: "79 Street 608, Phnom Penh 120408",
+      name: "Tuol Kouk Branch",
+      address: "#79, St. 608, Sangkat Boeng Kak 2, Khan Tuol Kouk, Phnom Penh, Cambodia",
       map: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2501.1654024668205!2d104.8930911936668!3d11.572392753953169!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31095115330b79a7%3A0xb684fd8a6b34434a!2sQualitooth%20Dental%20Clinic!5e1!3m2!1sen!2skh!4v1798253077322!5m2!1sen!2skh",
     },
     {
-      name: "Branch 2",
-      address: "114, St. 193 corner of St. 366, Sangkat Tuol Svay Prey, 1, Phnom Penh 121306",
+      name: "Tuol Svay Prey Branch",
+      address: "#114, St. 193 corner 366, Sangkat Tuol Svay Prey 1, Khan Boeng Keng Kang, Phnom Penh, Cambodia",
       map: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d6026.418235248292!2d104.91056287653178!3d11.547981028762608!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x310951c04f8d24bf%3A0x4ceac02f978d4c82!2sQualitooth%20Dental%20Clinic!5e1!3m2!1sen!2skh!4v1798251851693!5m2!1sen!2skh",
     },
   ],
@@ -297,3 +297,17 @@ window.realPackages = (groups) =>
       return first && empty ? { ...first, name: item.name } : item;
     }),
   }));
+
+/* A branch saved in the admin page with its first name or address ("Branch 1",
+   "Branch 2") shows the new name and address. The map stays the same. */
+window.realBranches = (branches) => {
+  const now = {
+    "Branch 1": "Tuol Kouk Branch",
+    "Branch 2": "Tuol Svay Prey Branch",
+    "79 Street 608, Phnom Penh 120408": "#79, St. 608, Sangkat Boeng Kak 2, Khan Tuol Kouk, Phnom Penh, Cambodia",
+    "114, St. 193 corner of St. 366, Sangkat Tuol Svay Prey, 1, Phnom Penh 121306":
+      "#114, St. 193 corner 366, Sangkat Tuol Svay Prey 1, Khan Boeng Keng Kang, Phnom Penh, Cambodia",
+  };
+  const real = (words) => now[words?.en ?? words] || words;
+  return branches.map((branch) => ({ ...branch, name: real(branch.name), address: real(branch.address) }));
+};
