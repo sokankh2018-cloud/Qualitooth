@@ -175,13 +175,17 @@ function drawSite(content, preview) {
       <h1>${title}</h1><p>${text}</p>
     </div></section>`;
 
+  // A long position goes to a new line after "&", so "Oral Surgeon" stays together
+  const positionHtml = (position) =>
+    list(t(position).match(/.+?(?:[&,、]\s*|\s(?=និង)|$)/g) || [], (part) => `<span>${safe(part.trimEnd())}</span>${/\s$/.test(part) ? " " : ""}`);
+
   const personHtml = (person) => `
     <li class="person">
       <span class="photo">${
         person.photo ? `<img src="${safe(person.photo)}" alt="" loading="lazy">` : `<img class="no-photo" src="images/Logo/tooth.svg" alt="">`
       }</span>
       <b>${say(person.name)}</b>
-      <span>${say(person.position)}</span>
+      <span class="position">${positionHtml(person.position)}</span>
     </li>`;
 
   const bookingStrip = `
