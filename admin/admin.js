@@ -3,23 +3,38 @@
    1. Database or trial mode   5. Services and prices
    2. Login                    6. Packages
    3. Menu, save and preview   7. Doctors, dentists, team photos
-   4. Fields and pop-up        8. Contact, maps, text, password
+   4. Fields and pop-up        8. Contact, maps, texts, password
    9. Pictures                10. Bookings
    ===================================================== */
 const ROOT = document.documentElement.dataset.root; // where the website is
+// The pages of the admin, in the order of the website
 const PAGES = {
   bookings: "Bookings",
+  home: "Home banner",
+  welcome: "Welcome text",
   services: "Services and prices",
   packages: "Packages",
   team: "Doctors and dentists",
   photos: "Meet our team",
   contact: "Contact details",
   maps: "Maps",
-  text: "Text on the pages",
+  booking: "Booking text",
+  name: "Clinic name",
   account: "Password",
 };
-// The part of the home page that the preview shows
-const PREVIEW_PLACE = { services: "services", packages: "packages", team: "about", photos: "team-photos", contact: "contact", maps: "maps", text: "top", account: "top" };
+// The part of the home page that the preview shows. These pages have no preview: Bookings, Password
+const PREVIEW_PLACE = {
+  home: "top",
+  welcome: "dental-care",
+  services: "services",
+  packages: "packages",
+  team: "about",
+  photos: "team-photos",
+  contact: "contact",
+  maps: "maps",
+  booking: "booking",
+  name: "footer",
+};
 const LANGUAGES = { en: "English", km: "ខ្មែរ", zh: "中文" };
 const WEBSITE_PICTURES = ["images/tooth-3d.webp"];
 
@@ -89,6 +104,7 @@ function prepare(data) {
     },
     home: {
       ...home,
+      styles: { ...home.styles },
       ...Object.fromEntries(["small", "title", "noteTitle", "text", "welcomeTitle", "welcome"].map((key) => [key, text(home[key])])),
     },
     texts: Object.fromEntries(Object.keys(first.texts).map((key) => [key, text(texts[key])])),
@@ -430,7 +446,8 @@ async function openAdmin() {
 
 function openPage(name) {
   page = name;
-  get("adminPage").classList.toggle("no-preview", name === "bookings");
+  previewPlace = "";
+  get("adminPage").classList.toggle("no-preview", !PREVIEW_PLACE[name]);
   document.querySelectorAll("#menu button").forEach((button) => {
     if (button.dataset.page === name) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
@@ -439,22 +456,25 @@ function openPage(name) {
   drawPage();
   scrollTo(0, 0);
   if (name === "bookings") loadBookings();
-  else {
+  if (PREVIEW_PLACE[name]) {
     sizePreview();
-    updatePreview(PREVIEW_PLACE[name]);
+    showInPreview(PREVIEW_PLACE[name]);
   }
 }
 
 function drawPage() {
   get("page").innerHTML = {
     bookings: bookingsPage,
+    home: homePage,
+    welcome: welcomePage,
     services: servicesPage,
     packages: packagesPage,
     team: teamPage,
     photos: photosPage,
     contact: contactPage,
     maps: mapsPage,
-    text: textPage,
+    booking: bookingPage,
+    name: namePage,
     account: accountPage,
   }[page]();
   showState();
@@ -475,14 +495,45 @@ function showState() {
 let previewTimer;
 function changed() {
   showState();
+  previewSoon();
+}
+
+function previewSoon() {
   clearTimeout(previewTimer);
-  previewTimer = setTimeout(updatePreview, 200);
+  previewTimer = setTimeout(() => updatePreview(editing?.isNew ? draftPlace() : undefined), 200);
+}
+
+// What the preview shows: also the item in the pop-up, before you click Done
+function previewContent() {
+  const shown = copy(content);
+  if (!editing) return shown;
+  const list = editing.path.split(".").reduce((value, key) => value[key], shown);
+  const item = copy(draft);
+  editing.editor.clean(item);
+  if (!editing.isNew) list[editing.index] = item;
+  else if (english(item.name).trim()) list.push(item);
+  return shown;
+}
+
+// Where the item in the pop-up is on the website
+function draftPlace() {
+  if (editing.path.startsWith("team.")) return content.team[editing.path.split(".")[1]].id;
+  if (!draft.id || (editing.isNew && !english(draft.name).trim())) return PREVIEW_PLACE[page];
+  return draft.id;
+}
+
+// Moves the preview to a part of the website, only when it is another part
+let previewPlace;
+function showInPreview(place) {
+  if (place === previewPlace) return;
+  previewPlace = place;
+  updatePreview(place);
 }
 
 function updatePreview(place) {
   if (!content) return;
   get("previewFrame").contentWindow?.postMessage(
-    { type: "qualitooth-preview", content: copy(content), lang: previewLang, show: place },
+    { type: "qualitooth-preview", content: previewContent(), lang: previewLang, show: place },
     location.protocol === "file:" ? "*" : location.origin,
   );
 }
@@ -600,7 +651,70 @@ document.addEventListener("input", (event) => {
   const { field } = event.target.dataset;
   if (!field) return;
   write(field, event.target.value);
-  if (!field.startsWith("draft.")) changed();
+  if (field.startsWith("draft.")) previewSoon();
+  else changed();
+});
+
+// The preview follows the group you are working on
+document.addEventListener("focusin", (event) => {
+  const [list, index] = (event.target.dataset.field || "").split(".");
+  if (list === "team") showInPreview(content.team[index].id);
+  if (list === "packageGroups") showInPreview(content.packageGroups[index].packages[0]?.id || "packages");
+});
+
+/* ---------- The look of the banner text ----------
+   content.home.styles keeps only what is different from the normal look:
+   { title: { font: "lora", size: 120 } }. site.js uses it. */
+const NORMAL_STYLE = { font: "", size: 100, color: "#ffffff", strength: 18, bold: false, italic: false, underline: false };
+const BOLD_PARTS = ["title", "big", "noteTitle"];
+const normalStyle = (part) => ({ ...NORMAL_STYLE, bold: BOLD_PARTS.includes(part) });
+const styleOf = (part) => ({ ...normalStyle(part), ...content.home.styles[part] });
+
+function setStyle(part, key, value) {
+  const normal = normalStyle(part);
+  const style = { ...styleOf(part), [key]: value };
+  const different = Object.keys(normal).filter((name) => style[name] !== normal[name]);
+  const styles = { ...content.home.styles, [part]: Object.fromEntries(different.map((name) => [name, style[name]])) };
+  content.home.styles = Object.fromEntries(
+    ["small", "title", "big", "noteTitle", "text"].filter((name) => Object.keys(styles[name] || {}).length).map((name) => [name, styles[name]]),
+  );
+  document.querySelector(`[data-style-reset="${part}"]`).disabled = !different.length;
+  changed();
+}
+
+const styleField = (part, label) => {
+  const style = styleOf(part);
+  const settings = (key, name) => `data-style="${part}" data-key="${key}" aria-label="${label}, ${name}"`;
+  const slider = (key, name, min, max) => `
+      <label>${name}
+        <span class="slider"><input type="range" min="${min}" max="${max}" step="1" value="${style[key]}" ${settings(key, name.toLowerCase())}><output>${style[key]}%</output></span>
+      </label>`;
+  const toggle = (key, letter) =>
+    `<button type="button" class="toggle ${key}" title="${key[0].toUpperCase() + key.slice(1)}" aria-pressed="${style[key]}" ${settings(key, key)}>${letter}</button>`;
+  return `
+  <div class="style-tools" role="group" aria-label="${label}, style">
+    <label>Font
+      <select ${settings("font", "font")}>
+        <option value="">Website font</option>
+        ${Object.entries(window.BANNER_FONTS)
+          .map(([id, font]) => `<option value="${id}" ${id === style.font ? "selected" : ""}>${font.label}</option>`)
+          .join("")}
+      </select>
+    </label>
+    ${slider("size", "Size", 50, 200)}
+    <label>Color<input type="color" list="brandColors" value="${style.color}" ${settings("color", "color")}></label>
+    <div class="toggles">${toggle("bold", "B")}${toggle("italic", "I")}${toggle("underline", "U")}</div>
+    ${part === "big" ? slider("strength", "How strong", 5, 100) : ""}
+    <button type="button" class="button" data-style-reset="${part}" ${content.home.styles[part] ? "" : "disabled"}>Normal style</button>
+  </div>`;
+};
+
+document.addEventListener("input", (event) => {
+  const { style, key } = event.target.dataset;
+  if (!style) return;
+  const isNumber = event.target.type === "range";
+  if (isNumber) event.target.nextElementSibling.textContent = `${event.target.value}%`;
+  setStyle(style, key, isNumber ? Number(event.target.value) : event.target.value);
 });
 
 const rowButtons = (kind, path, index, count, name) => `
@@ -709,7 +823,14 @@ function openEditor(kind, path, index) {
   drawEditor();
   get("editPopup").showModal();
   get("editPopup").scrollTop = 0;
+  previewPlace = "";
+  showInPreview(draftPlace());
 }
+
+get("editPopup").addEventListener("close", () => {
+  editing = null;
+  previewSoon();
+});
 
 function drawEditor() {
   const { editor, isNew } = editing;
@@ -726,6 +847,7 @@ function drawEditor() {
       </div>
     </form>`;
   popup.scrollTop = scroll;
+  previewSoon();
   get("editCancel").onclick = () => popup.close();
   get("editForm").onsubmit = (event) => {
     event.preventDefault();
@@ -755,6 +877,11 @@ function servicesPage() {
   const { services } = content;
   return `
     <div class="card">
+      <h2>Text above the services</h2>
+      ${languageField("texts.services", "Text", { max: 400, long: true })}
+      ${languageHint}
+    </div>
+    <div class="card">
       <div class="line">
         <h2>${services.length} services</h2>
         <button class="button main" data-edit="service" data-path="services" data-index="new">Add service</button>
@@ -772,11 +899,6 @@ function servicesPage() {
           })
           .join("")}
       </div>
-    </div>
-    <div class="card">
-      <h2>Text above the services</h2>
-      ${languageField("texts.services", "Text", { max: 400, long: true })}
-      ${languageHint}
     </div>`;
 }
 
@@ -785,6 +907,13 @@ function servicesPage() {
    ===================================================== */
 function packagesPage() {
   return `
+    <div class="card">
+      <h2>Text above the packages</h2>
+      ${languageField("texts.packagesLead", "First sentence, on the home page", { max: 200 })}
+      ${languageField("texts.packages", "Text", { max: 400, long: true })}
+      ${languageField("texts.packagesNote", "Note above the packages", { max: 200 })}
+      ${languageHint}
+    </div>
     ${content.packageGroups
       .map((group, number) => {
         const path = `packageGroups.${number}.packages`;
@@ -794,6 +923,7 @@ function packagesPage() {
         <h2>${safe(english(group.title))}</h2>
         <button class="button main" data-edit="package" data-path="${path}" data-index="new">Add package</button>
       </div>
+      ${languageField(`packageGroups.${number}.title`, "Title of this group")}
       <div>
         ${group.packages
           .map((item, index) => {
@@ -806,17 +936,9 @@ function packagesPage() {
           })
           .join("")}
       </div>
-      ${languageField(`packageGroups.${number}.title`, "Title of this group")}
     </div>`;
       })
-      .join("")}
-    <div class="card">
-      <h2>Text above the packages</h2>
-      ${languageField("texts.packagesLead", "First sentence, on the home page", { max: 200 })}
-      ${languageField("texts.packages", "Text", { max: 400, long: true })}
-      ${languageField("texts.packagesNote", "Note above the packages", { max: 200 })}
-      ${languageHint}
-    </div>`;
+      .join("")}`;
 }
 
 /* =====================================================
@@ -824,6 +946,13 @@ function packagesPage() {
    ===================================================== */
 function teamPage() {
   return `
+    <div class="card">
+      <h2>Text above the team</h2>
+      ${languageField("texts.aboutLead", "First sentence, on the home page")}
+      ${languageField("texts.about", "Text", { max: 400, long: true })}
+      <p class="hint">Keep {name}. The website writes the clinic name there.</p>
+      ${languageHint}
+    </div>
     ${content.team
       .map((group, number) => {
         const path = `team.${number}.people`;
@@ -833,6 +962,8 @@ function teamPage() {
         <h2>${safe(english(group.name))}</h2>
         <button class="button main" data-edit="person" data-path="${path}" data-index="new">Add person</button>
       </div>
+      ${languageField(`team.${number}.name`, "Title of this group")}
+      ${languageField(`team.${number}.text`, "Text under the title", { max: 300 })}
       <div>
         ${group.people
           .map((person, index) => {
@@ -846,18 +977,9 @@ function teamPage() {
           })
           .join("")}
       </div>
-      ${languageField(`team.${number}.name`, "Title of this group")}
-      ${languageField(`team.${number}.text`, "Text under the title", { max: 300 })}
     </div>`;
       })
-      .join("")}
-    <div class="card">
-      <h2>Text above the team</h2>
-      ${languageField("texts.aboutLead", "First sentence, on the home page")}
-      ${languageField("texts.about", "Text", { max: 400, long: true })}
-      <p class="hint">Keep {name}. The website writes the clinic name there.</p>
-      ${languageHint}
-    </div>`;
+      .join("")}`;
 }
 
 /* ---------- Meet our team: the photos under the dentists ---------- */
@@ -867,6 +989,12 @@ function photosPage() {
   const photos = content.teamPhotos;
   const full = photos.length >= MOST_PHOTOS;
   return `
+    <div class="card">
+      <h2>Text above the photos</h2>
+      ${languageField("texts.photosTitle", "Title")}
+      ${languageField("texts.photosText", "Text under the title", { max: 300 })}
+      ${languageHint}
+    </div>
     <div class="card">
       <div class="line">
         <h2>${photos.length} of ${MOST_PHOTOS} photos</h2>
@@ -892,12 +1020,6 @@ function photosPage() {
           })
           .join("")}
       </div>
-    </div>
-    <div class="card">
-      <h2>Text above the photos</h2>
-      ${languageField("texts.photosTitle", "Title")}
-      ${languageField("texts.photosText", "Text under the title", { max: 300 })}
-      ${languageHint}
     </div>`;
 }
 
@@ -941,19 +1063,19 @@ function contactPage() {
   const { hours } = content.contact;
   return `
     <div class="card">
+      <h2>Text above the contact details</h2>
+      ${languageField("texts.contact", "Text", { max: 400, long: true })}
+      ${languageHint}
+    </div>
+    <div class="card">
       <h2>Phone and chat</h2>
       <p class="hint">Leave something empty if you do not have it. The website then shows "Coming soon" or hides it.</p>
       ${textField("contact.phone", "Phone number", { max: 40, type: "tel" })}
-      ${textField("contact.messenger", "Messenger", { hint: "Your Facebook page username, the last part of your m.me link." })}
-      ${textField("contact.telegram", "Telegram", { hint: "Your Telegram username, without @." })}
       ${textField("contact.whatsapp", "WhatsApp", { max: 40, type: "tel", hint: "With the country code, for example 855..." })}
+      ${textField("contact.telegram", "Telegram", { hint: "Your Telegram username, without @." })}
+      ${textField("contact.messenger", "Messenger", { hint: "Your Facebook page username, the last part of your m.me link." })}
       ${textField("contact.email", "Email", { type: "email" })}
       ${textField("contact.facebook", "Facebook page", { max: 300, hint: "The full link, starting with https://" })}
-    </div>
-    <div class="card">
-      <h2>Address</h2>
-      ${languageField("contact.address", "Address", { max: 300, long: true })}
-      <p class="hint">If empty, Contact Us shows the address of each branch. Change the branches and their maps at "Maps" in the menu.</p>
     </div>
     <div class="card">
       <h2>Opening hours</h2>
@@ -970,10 +1092,14 @@ function contactPage() {
       <div><button class="button" data-hours-add>Add opening hours</button></div>
     </div>
     <div class="card">
-      <h2>Text on the contact page</h2>
-      ${languageField("texts.contact", "Text above the contact details", { max: 400, long: true })}
-      ${languageField("texts.visitTitle", "Title of the booking box")}
-      ${languageField("texts.visitText", "Text in the booking box", { max: 300 })}
+      <h2>Address</h2>
+      ${languageField("contact.address", "Address", { max: 300, long: true })}
+      <p class="hint">If empty, Contact Us shows the address of each branch. Change the branches and their maps at "Maps" in the menu.</p>
+    </div>
+    <div class="card">
+      <h2>Booking box, on the contact page</h2>
+      ${languageField("texts.visitTitle", "Title")}
+      ${languageField("texts.visitText", "Text", { max: 300 })}
       ${languageHint}
     </div>`;
 }
@@ -982,6 +1108,12 @@ function contactPage() {
 function mapsPage() {
   const { branches } = content;
   return `
+    <div class="card">
+      <h2>Text above the maps</h2>
+      ${languageField("texts.maps", "Text", { max: 300 })}
+      <p class="hint">Keep {name}. The website writes the clinic name there.</p>
+      ${languageHint}
+    </div>
     <div class="card">
       <div class="line">
         <h2>${branches.length} ${branches.length === 1 ? "branch" : "branches"}</h2>
@@ -1000,41 +1132,60 @@ function mapsPage() {
           })
           .join("")}
       </div>
-    </div>
+    </div>`;
+}
+
+function homePage() {
+  return `
     <div class="card">
-      <h2>Text above the maps</h2>
-      ${languageField("texts.maps", "Text", { max: 300 })}
-      <p class="hint">Keep {name}. The website writes the clinic name there.</p>
+      <h2>Text and picture</h2>
+      <p class="hint">Under each text you can choose the font, size and color. The style is the same in all three languages. If a text gets too big for the screen, the website makes it smaller by itself.</p>
+      <datalist id="brandColors">${["#ffffff", "#d8d0bc", "#b9bbbd", "#58758c", "#425e74", "#2b4054"].map((color) => `<option value="${color}"></option>`).join("")}</datalist>
+      ${languageField("home.small", "Small text")}
+      ${styleField("small", "Small text")}
+      ${languageField("home.title", "Title", { max: 60 })}
+      ${styleField("title", "Title")}
+      ${textField("home.big", "Big word behind the picture", { max: 14 })}
+      ${styleField("big", "Big word")}
+      ${pictureField("home.image", "Picture (without background is best)")}
+      ${languageField("home.noteTitle", "Title of the text on the right")}
+      ${styleField("noteTitle", "Title of the text on the right")}
+      ${languageField("home.text", "Text on the right", { max: 240, long: true })}
+      ${styleField("text", "Text on the right")}
       ${languageHint}
     </div>`;
 }
 
-function textPage() {
+function welcomePage() {
+  return `
+    <div class="card">
+      <h2>Welcome</h2>
+      <p class="hint">This is under "Dental Care" on the home page.</p>
+      ${languageField("home.welcomeTitle", "Title")}
+      ${languageField("home.welcome", "Text", { max: 600, long: true })}
+      ${languageHint}
+    </div>`;
+}
+
+function bookingPage() {
+  return `
+    <div class="card">
+      <h2>Text next to the booking form</h2>
+      <p class="hint">The first two are also in the blue box at the end of the services page and the team page.</p>
+      ${languageField("texts.readyTitle", "First words")}
+      ${languageField("texts.readyText", "Text after the first words", { max: 300 })}
+      ${languageField("texts.booking", "Text above the booking form", { max: 400, long: true })}
+      ${languageHint}
+    </div>`;
+}
+
+function namePage() {
   return `
     <div class="card">
       <h2>Clinic name</h2>
+      <p class="hint">Visitors see it at the bottom of every page, in the browser tab and in some texts.</p>
       ${languageField("name", "Name")}
       ${languageHint}
-    </div>
-    <div class="card">
-      <h2>Big banner</h2>
-      ${pictureField("home.image", "Picture (without background is best)")}
-      ${languageField("home.small", "Small text")}
-      ${languageField("home.title", "Title", { max: 60 })}
-      ${textField("home.big", "Big word behind the picture", { max: 14 })}
-      ${languageField("home.noteTitle", "Title of the text on the right")}
-      ${languageField("home.text", "Text on the right", { max: 240, long: true })}
-    </div>
-    <div class="card">
-      <h2>Welcome</h2>
-      ${languageField("home.welcomeTitle", "Title")}
-      ${languageField("home.welcome", "Text", { max: 600, long: true })}
-    </div>
-    <div class="card">
-      <h2>Booking</h2>
-      ${languageField("texts.booking", "Text above the booking form", { max: 400, long: true })}
-      ${languageField("texts.readyTitle", "Title of the blue booking box")}
-      ${languageField("texts.readyText", "Text in the blue booking box", { max: 300 })}
     </div>`;
 }
 
@@ -1124,6 +1275,16 @@ document.addEventListener("click", async (event) => {
   if (data.pictureRemove) {
     write(data.pictureRemove, "");
     drawEditor();
+  }
+  if (data.style) {
+    const on = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", on);
+    setStyle(data.style, data.key, on);
+  }
+  if (data.styleReset) {
+    delete content.home.styles[data.styleReset];
+    drawPage();
+    changed();
   }
   if (data.size) {
     previewWidth = Number(data.size);

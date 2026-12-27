@@ -149,6 +149,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .hero .buttons { left: 0; top: 79%; z-index: 3; }
 .hero-note { right: 0; top: 77%; z-index: 2; width: 290px; text-align: right; font-size: 16px; line-height: 1.5; }
 .hero-note b { display: block; font-weight: 700; }
+/* text with a look from the admin page: --size is chosen there, --fit makes it smaller when it does not fit (see site.js) */
+.styled { display: block; font-size: calc(1em * var(--size, 1) * var(--fit, 1)); font-synthesis-weight: none; /* no fake bold: it makes heavy Khmer and Chinese fonts hard to read */ }
 .hero-shadow { border-radius: 50%; background: #0d1a24; filter: blur(18px); opacity: 0.34; }
 .shadow-left { left: 35%; top: 82%; width: 24%; height: 5%; }
 .shadow-right { left: 48%; top: 90%; width: 17%; height: 5%; }

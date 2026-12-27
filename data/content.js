@@ -298,6 +298,25 @@ window.realPackages = (groups) =>
     }),
   }));
 
+/* The fonts for the banner in the admin page, from Google Fonts. Each choice has
+   a font for English, and one for Khmer and Chinese letters that looks similar.
+   Without a Chinese font, the font of the visitor's computer is used. */
+window.BANNER_FONTS = {
+  poppins: { label: "Poppins (modern)", en: "Poppins:wght@400;600;700;800", km: "Kantumruy Pro:wght@400..700" },
+  montserrat: { label: "Montserrat (wide)", en: "Montserrat:wght@400..800", km: "Battambang:wght@400;700" },
+  playfair: {
+    label: "Playfair Display (elegant)",
+    en: "Playfair Display:wght@400..800",
+    km: "Noto Serif Khmer:wght@400..800",
+    zh: "Noto Serif SC:wght@400..800",
+  },
+  lora: { label: "Lora (classic)", en: "Lora:wght@400..700", km: "Hanuman:wght@400..800", zh: "Noto Serif SC:wght@400..800" },
+  cinzel: { label: "Cinzel (formal)", en: "Cinzel:wght@400..800", km: "Moul", zh: "Noto Serif SC:wght@400..800" },
+  oswald: { label: "Oswald (narrow)", en: "Oswald:wght@400..700", km: "Koulen", zh: "ZCOOL QingKe HuangYou" },
+  fredoka: { label: "Fredoka (playful)", en: "Fredoka:wght@400..700", km: "Dangrek", zh: "ZCOOL KuaiLe" },
+  dancing: { label: "Dancing Script (handwriting)", en: "Dancing Script:wght@400..700", km: "Fasthand", zh: "Ma Shan Zheng" },
+};
+
 /* A branch saved in the admin page with its first name or address ("Branch 1",
    "Branch 2") shows the new name and address. The map stays the same. */
 window.realBranches = (branches) => {

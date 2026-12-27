@@ -398,13 +398,37 @@ function drawSite(content, preview) {
         </dialog>
         <dialog id="sendPopup" aria-labelledby="sendTitle"></dialog>`;
 
+  /* ---------- The look of the banner text ----------
+     The admin page keeps only what was changed: { title: { font: "lora", size: 120 } }.
+     Text without a change looks as it does in style.css. */
+  const bannerFonts = new Set();
+  const styled = (part, html) => {
+    const { font, size, color, strength, bold, italic, underline } = home.styles?.[part] || {};
+    const css = [];
+    const choice = window.BANNER_FONTS?.[font];
+    if (choice) {
+      const files = [choice.en, choice[lang]].filter(Boolean);
+      files.forEach((file) => bannerFonts.add(file));
+      const names = [...new Set(files.map((file) => `'${file.split(":")[0]}'`))];
+      css.push(`font-family:${names},'Noto Sans Khmer','PingFang SC','Microsoft YaHei',sans-serif`, "letter-spacing:0");
+    }
+    if (Number(size)) css.push(`--size:${Math.min(200, Math.max(50, size)) / 100}`);
+    const paint = /^#[0-9a-f]{6}$/i.test(color) ? color : "#ffffff";
+    if (part === "big" && (color || strength)) css.push(`color:color-mix(in srgb, ${paint} ${Number(strength) || 18}%, transparent)`);
+    else if (color) css.push(`color:${paint}`);
+    if (typeof bold === "boolean") css.push(`font-weight:${bold ? 700 : 400}`);
+    if (italic) css.push("font-style:italic");
+    if (underline) css.push("text-decoration:underline");
+    return css.length ? `<span class="styled" style="${css.join(";")}">${html}</span>` : html;
+  };
+
   /* ---------- Pages ---------- */
   const pages = {
     // The long home page: the banner, then every page in the order of the menu
     home: () => `
       <section class="hero"><div class="wrap hero-stage">
-        <div class="hero-big" aria-hidden="true">${safe(home.big)}</div>
-        <h1><small>${say(home.small)}</small> ${say(home.title)}</h1>
+        <div class="hero-big" aria-hidden="true">${styled("big", safe(home.big))}</div>
+        <h1><small>${styled("small", say(home.small))}</small> ${styled("title", say(home.title))}</h1>
         <i class="hero-shadow shadow-left"></i>
         <i class="hero-shadow shadow-right"></i>
         <img class="hero-image" src="${safe(home.image)}" alt="" fetchpriority="high">
@@ -412,7 +436,7 @@ function drawSite(content, preview) {
           <a class="button light" href="booking.html">${say("Book Appointment")}</a>
           <a class="button line" href="services.html">${say("See prices")}</a>
         </div>
-        <p class="hero-note"><b>${say(home.noteTitle)}</b> ${say(home.text)}</p>
+        <p class="hero-note"><b>${styled("noteTitle", say(home.noteTitle))}</b> ${styled("text", say(home.text))}</p>
       </div></section>
 
       <section class="long tone-care" id="dental-care">
@@ -512,7 +536,7 @@ function drawSite(content, preview) {
   };
 
   const footer = `
-    <footer><div class="wrap foot">
+    <footer id="footer"><div class="wrap foot">
       <a class="foot-logo" href="index.html"><img src="images/Logo/L3.png" width="377" height="349" alt="${say("{name}, home", { name: clinic })}"></a>
       <ul class="socials" aria-label="${say("Contact")}">${list(socials, socialHtml)}</ul>
       <small>© ${new Date().getFullYear()} ${safe(clinic)}</small>
@@ -778,6 +802,40 @@ function drawSite(content, preview) {
         }
       };
     };
+  }
+
+  /* ---------- The banner: load the chosen fonts, keep big text in its place ----------
+     A text that is too big for the screen becomes smaller, so it never
+     covers the buttons or goes outside. */
+  const fontLink = document.getElementById("bannerFonts") || document.createElement("link");
+  if (bannerFonts.size) {
+    const families = [...bannerFonts].map((file) => `family=${file.replaceAll(" ", "+")}`).join("&");
+    const href = `https://fonts.googleapis.com/css2?${families}&display=swap`;
+    if (fontLink.href !== href) Object.assign(fontLink, { id: "bannerFonts", rel: "stylesheet", href });
+    document.head.append(fontLink);
+  }
+  const stage = document.querySelector(".hero-stage");
+  if (stage?.querySelector(".styled")) {
+    const [big, title, note, picture, buttons] = [".hero-big", "h1", ".hero-note", ".hero-image", ".buttons"].map((name) => stage.querySelector(name));
+    const bottom = (item) => item.offsetTop + item.offsetHeight;
+    const shrink = (item, tooBig) => {
+      let fit = 1;
+      item.style.setProperty("--fit", fit);
+      while (item.querySelector(".styled") && fit > 0.3 && (item.scrollWidth > item.clientWidth + 1 || tooBig?.())) {
+        fit -= 0.05;
+        item.style.setProperty("--fit", fit);
+      }
+    };
+    const fitBanner = () => {
+      const phone = matchMedia("(max-width: 700px)").matches;
+      shrink(big);
+      shrink(title, () => bottom(title) > (phone ? picture : buttons).offsetTop);
+      shrink(note, () => (phone ? note.offsetTop < bottom(picture) : bottom(note) > stage.clientHeight));
+    };
+    fitBanner();
+    addEventListener("resize", fitBanner, { signal });
+    picture.addEventListener("load", fitBanner, { signal });
+    document.fonts.addEventListener("loadingdone", fitBanner, { signal });
   }
 
   if (preview) return;

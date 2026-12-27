@@ -211,8 +211,8 @@ aside {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 26px;
-  padding: 26px 14px;
+  gap: 16px;
+  padding: 18px 14px;
   background: var(--dark);
   color: #fff;
 }
@@ -226,12 +226,27 @@ aside {
 
 aside nav {
   display: grid;
-  gap: 4px;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.menu-group {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.menu-group h2 {
+  padding: 0 14px 2px;
+  color: #a9bccd;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 aside nav button,
 .aside-bottom > * {
-  min-height: 46px;
+  min-height: 36px;
   padding: 0 14px;
   border-radius: 10px;
   color: #dbe5ee;
@@ -818,6 +833,100 @@ dialog > div {
   border-bottom: 0;
 }
 
+/* ---------- Banner text styles ---------- */
+.style-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: -8px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--light);
+}
+
+.style-tools label {
+  flex: 1 1 170px;
+}
+
+.style-tools label:has(select) {
+  flex-basis: 230px;
+}
+
+.style-tools label:has([type="color"]) {
+  flex: none;
+}
+
+.style-tools [type="color"] {
+  width: 56px;
+  padding: 4px;
+}
+
+.style-tools [type="range"] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--main);
+}
+
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slider output {
+  flex: none;
+  width: 44px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.toggles {
+  display: flex;
+  gap: 4px;
+}
+
+.toggle {
+  width: 46px;
+  height: 46px;
+  border: 1px solid #cfcfd6;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 17px;
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--dark);
+  background: var(--dark);
+  color: #fff;
+}
+
+.toggle.bold {
+  font-weight: 700;
+}
+
+.toggle.italic {
+  font-style: italic;
+}
+
+.toggle.underline {
+  text-decoration: underline;
+}
+
+/* On a computer the edit pop-up covers only the left side, so the preview stays visible */
+@media (min-width: 1151px) {
+  #editPopup {
+    width: calc((100vw - 316px) / 2);
+    margin-left: 264px;
+  }
+
+  #editPopup::backdrop {
+    background: linear-gradient(90deg, #0d0d0f99 calc(50vw + 118px), transparent 0);
+  }
+}
+
 /* ---------- Smaller screens ---------- */
 @media (max-width: 1150px) {
   .columns {
@@ -872,7 +981,16 @@ dialog > div {
     flex-wrap: wrap;
   }
 
+  .menu-group {
+    display: contents;
+  }
+
+  .menu-group h2 {
+    display: none;
+  }
+
   aside nav button {
+    min-height: 44px;
     padding: 0 12px;
   }
 
