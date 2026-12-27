@@ -444,6 +444,13 @@ async function openAdmin() {
   if (page !== "bookings") checkNewBookings();
 }
 
+// Opens one drop-down of the menu and closes the others. Without a name, all are closed.
+function openGroup(id) {
+  document.querySelectorAll("[data-group]").forEach((button) => {
+    button.setAttribute("aria-expanded", button.dataset.group === id);
+  });
+}
+
 function openPage(name) {
   page = name;
   previewPlace = "";
@@ -452,6 +459,8 @@ function openPage(name) {
     if (button.dataset.page === name) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
+  const group = document.querySelector(`.menu-group:has([data-page="${name}"]) [data-group]`);
+  openGroup(group?.dataset.group);
   get("pageTitle").textContent = PAGES[name];
   drawPage();
   scrollTo(0, 0);
@@ -1223,6 +1232,7 @@ document.addEventListener("click", async (event) => {
   const data = button.dataset;
   const index = data.index === "new" ? "new" : Number(data.index);
   if (data.page) openPage(data.page);
+  if (data.group) openGroup(button.getAttribute("aria-expanded") === "true" ? "" : data.group);
   if (data.edit) openEditor(data.edit, data.path, index);
   if (data.move) {
     const list = read(data.move);

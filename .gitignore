@@ -1,0 +1,7 @@
+# Private files and old copies. Never put these on GitHub.
+.env
+*.csv
+*.sql.gz
+backup-*/
+old-shop/
+public/

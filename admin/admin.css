@@ -229,25 +229,83 @@ aside nav {
   gap: 2px;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #55708a transparent;
 }
 
+/* A drop-down of the menu: its pages slide open under the title */
 .menu-group {
   display: grid;
-  gap: 2px;
-  margin-top: 8px;
 }
 
-.menu-group h2 {
-  padding: 0 14px 2px;
-  color: #a9bccd;
-  font-size: 13px;
+aside nav > button,
+[data-group] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon,
+.chevron {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.7;
+}
+
+.chevron {
+  width: 12px;
+  height: 12px;
+  margin-left: auto;
+  stroke-width: 1.8;
+  transition: transform 0.25s;
+}
+
+[data-group][aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+[data-group][aria-expanded="true"],
+.menu-group:has([aria-current]) [data-group] {
+  color: #fff;
   font-weight: 600;
+}
+
+.group-pages {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.25s ease,
+    visibility 0.25s;
+}
+
+[aria-expanded="true"] + .group-pages {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+.group-pages > div {
+  display: grid;
+  gap: 2px;
+  min-height: 0;
+  margin-left: 21px;
+  padding-left: 9px;
+  overflow: hidden;
+  border-left: 1px solid #55708a;
 }
 
 aside nav button,
 .aside-bottom > * {
-  min-height: 36px;
-  padding: 0 14px;
+  min-height: 42px;
+  padding: 0 12px;
   border-radius: 10px;
   color: #dbe5ee;
   font-size: 15px;
@@ -255,6 +313,10 @@ aside nav button,
   text-align: left;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.group-pages button {
+  min-height: 36px;
 }
 
 aside nav button:hover,
@@ -981,12 +1043,24 @@ dialog > div {
     flex-wrap: wrap;
   }
 
+  /* The titles are next to each other, the open pages are under them */
   .menu-group {
     display: contents;
   }
 
-  .menu-group h2 {
+  .icon {
     display: none;
+  }
+
+  .group-pages {
+    order: 1;
+    width: 100%;
+  }
+
+  .group-pages > div {
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: 12px;
   }
 
   aside nav button {
@@ -1074,5 +1148,12 @@ dialog > div {
 
   dialog {
     padding: 22px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron,
+  .group-pages {
+    transition: none;
   }
 }
