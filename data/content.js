@@ -46,12 +46,13 @@ window.SITE = {
 
   /* ---------- 2. HOME PAGE ---------- */
   home: {
-    small: "Quality care for",
-    title: "Every tooth",
+    // small and title: bottom right. noteTitle and text: top left
+    small: "Kids love us;",
+    title: "Adults trust us!",
     big: "QUALITOOTH", // the big word behind the tooth
     image: "images/tooth-3d.webp", // a picture without background (PNG or WebP)
-    noteTitle: "For the whole family",
-    text: "Dental care for children, adults and families, from a simple check-up to implants, braces and crowns.",
+    noteTitle: "Qualitooth is the German standard",
+    text: "dental clinic in Cambodia.",
     welcomeTitle: "Welcome to Qualitooth",
     welcome:
       "Going to the dentist is easier when you know what to expect. Here you can see what we treat, what it costs and who will look after you, before you book.",

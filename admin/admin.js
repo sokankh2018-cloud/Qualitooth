@@ -1144,23 +1144,24 @@ function mapsPage() {
     </div>`;
 }
 
+// The words and the looks have different names: a look stays at its place on the banner (see site.js)
 function homePage() {
   return `
     <div class="card">
       <h2>Text and picture</h2>
       <p class="hint">Under each text you can choose the font, size and color. The style is the same in all three languages. If a text gets too big for the screen, the website makes it smaller by itself.</p>
       <datalist id="brandColors">${["#ffffff", "#d8d0bc", "#b9bbbd", "#58758c", "#425e74", "#2b4054"].map((color) => `<option value="${color}"></option>`).join("")}</datalist>
-      ${languageField("home.small", "Small text")}
-      ${styleField("small", "Small text")}
-      ${languageField("home.title", "Title", { max: 60 })}
-      ${styleField("title", "Title")}
+      ${languageField("home.noteTitle", "Small text, top left")}
+      ${styleField("small", "Small text, top left")}
+      ${languageField("home.text", "Title, top left", { max: 80 })}
+      ${styleField("title", "Title, top left")}
       ${textField("home.big", "Big word behind the picture", { max: 14 })}
       ${styleField("big", "Big word")}
       ${pictureField("home.image", "Picture (without background is best)")}
-      ${languageField("home.noteTitle", "Title of the text on the right")}
-      ${styleField("noteTitle", "Title of the text on the right")}
-      ${languageField("home.text", "Text on the right", { max: 240, long: true })}
-      ${styleField("text", "Text on the right")}
+      ${languageField("home.small", "Bold text, bottom right")}
+      ${styleField("noteTitle", "Bold text, bottom right")}
+      ${languageField("home.title", "Text, bottom right", { max: 240, long: true })}
+      ${styleField("text", "Text, bottom right")}
       ${languageHint}
     </div>`;
 }
