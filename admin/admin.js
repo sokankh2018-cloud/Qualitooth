@@ -1438,18 +1438,23 @@ function bookingsPage() {
           )
           .join("")}
       </div>
-      <input id="bookingSearch" type="search" value="${safe(bookingSearch)}" placeholder="Name, phone or booking number" aria-label="Search bookings">
+      <input id="bookingSearch" type="search" value="${safe(bookingSearch)}" placeholder="Name, phone or number like QT01" aria-label="Search bookings">
       <button class="button" data-booking-refresh>Refresh</button>
     </div>
     <div id="bookingList" aria-live="polite"><p class="hint">Loading bookings...</p></div>`;
 }
+
+// The database counts from 1001. People see #QT01, #QT02... #QT100. The same in site.js and telegram-alerts.sql
+const bookingNumber = (id) => `#QT${String(id - 1000).padStart(2, "0")}`;
+// Search for QT01, #QT01 or qt1: the database knows it as #1001
+const searchWords = (words) => words.trim().replace(/^#?\s*qt\s*(\d+)$/i, (all, number) => `#${1000 + Number(number)}`);
 
 async function loadBookings(more = false) {
   const load = ++bookingLoad;
   try {
     const answer = await server("bookings", {
       status: bookingFilter,
-      search: bookingSearch.trim(),
+      search: searchWords(bookingSearch),
       before: more ? bookings.at(-1).id : 0,
     });
     if (load !== bookingLoad || get("adminPage").hidden) return;
@@ -1491,7 +1496,7 @@ function bookingHtml(booking, open) {
   return `
     <details class="order" data-booking="${booking.id}" ${open ? "open" : ""}>
       <summary>
-        <b>#${booking.id}</b>
+        <b>${bookingNumber(booking.id)}</b>
         <span class="order-name">${safe(booking.name)}<small>${safe(booking.service)}</small></span>
         <b class="visit">${safe(day)}<small>${safe(booking.time)}</small></b>
         <span class="order-status ${booking.status}">${BOOKING_STATUS[booking.status]}</span>
@@ -1533,7 +1538,7 @@ async function setBookingStatus(id, status) {
     const booking = bookings.find((item) => item.id === id);
     if (booking) booking.status = status;
     showBadge(answer.newBookings);
-    showMessage(`Booking #${id}: ${BOOKING_STATUS[status]}`);
+    showMessage(`Booking ${bookingNumber(id)}: ${BOOKING_STATUS[status]}`);
   } catch (problem) {
     showMessage(problem.message, true);
   }
@@ -1542,13 +1547,13 @@ async function setBookingStatus(id, status) {
 
 async function deleteBooking(id) {
   const warning = "The booking and the patient's details are removed forever. This cannot be undone.";
-  if (!(await ask(`Delete booking #${id}?`, warning, "Delete"))) return;
+  if (!(await ask(`Delete booking ${bookingNumber(id)}?`, warning, "Delete"))) return;
   try {
     const answer = await server("bookingDelete", { id });
     bookings = bookings.filter((booking) => booking.id !== id);
     showBadge(answer.newBookings);
     showBookings();
-    showMessage(`Booking #${id} deleted`);
+    showMessage(`Booking ${bookingNumber(id)} deleted`);
   } catch (problem) {
     showMessage(problem.message, true);
   }

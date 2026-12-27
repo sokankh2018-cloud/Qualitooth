@@ -908,7 +908,7 @@ function drawSite(content, preview) {
         if (number) {
           const trial = trialMode ? "<p><b>Trial:</b> this request is saved only in this browser. Open admin/index.html to see it.</p>" : "";
           showPopup(say("Request sent"), say("Thank you. We will contact you to confirm the time."),
-            `<p>${say("Your request number: {number}", { number })}</p>${trial}<pre>${safe(message)}</pre>`);
+            `<p>${say("Your request number: {number}", { number: bookingNumber(number) })}</p>${trial}<pre>${bookingNumber(number)}\n${safe(message)}</pre>`);
           form.reset();
           return;
         }
@@ -1087,6 +1087,9 @@ function askDatabase(path, data, wait) {
 }
 
 /* ---------- Send a booking ---------- */
+// The database counts from 1001. People see #QT01, #QT02... #QT100. The same in admin/admin.js and telegram-alerts.sql
+const bookingNumber = (id) => `#QT${String(id - 1000).padStart(2, "0")}`;
+
 let lastBooking = {}; // the same request sent again keeps its key, so it is saved only once
 async function sendBooking(booking) {
   const text = JSON.stringify(booking);

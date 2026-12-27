@@ -11,6 +11,7 @@
 window.TRANSLATIONS = {
   /* ---------- 1. NAME AND MENU ---------- */
   "Qualitooth Dental Clinic": { km: "គ្លីនិកធ្មេញ Qualitooth", zh: "Qualitooth 牙科诊所" },
+  "Dentist in Phnom Penh": { km: "ពេទ្យធ្មេញនៅភ្នំពេញ", zh: "金边牙科诊所" },
   "Dental Care": { km: "ការថែទាំធ្មេញ", zh: "牙科护理" },
   "Our Service & Price List": { km: "សេវាកម្ម និងតារាងតម្លៃ", zh: "服务项目与价格" },
   "Packages": { km: "កញ្ចប់សេវា", zh: "套餐" },
