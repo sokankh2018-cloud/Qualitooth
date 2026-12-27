@@ -348,18 +348,19 @@ function drawSite(content, preview) {
   const onPicture = (picture, inside) =>
     picture ? `<img class="back-picture" src="${safe(picture)}" alt="" loading="lazy"><div class="words">${inside}</div>` : inside;
 
-  // On a phone each service starts closed: "See more detail" opens its text and prices (see style.css).
-  // In the admin preview it is always open, so the words that are being edited can be seen.
+  // On a phone the first service starts open and the others closed: "See more detail" opens the text
+  // and prices (see style.css). In the admin preview all are open, so the words that are being edited can be seen.
   const seeMore = (open) => (open ? "See less" : "See more detail");
+  const startsOpen = (index) => Boolean(preview) || index === 0;
   const servicesHtml = (h) => `
         <nav class="jump" aria-label="${say("Services")}">${list(services, (s) => `<a href="#${s.id}">${say(s.name)}</a>`)}</nav>
-        ${list(services, (service) => `
-          <section class="service${preview ? " open" : ""}" id="${service.id}">
+        ${list(services, (service, index) => `
+          <section class="service${startsOpen(index) ? " open" : ""}" id="${service.id}">
             <div${service.picture ? ' class="pictured"' : ""}>${onPicture(service.picture, `
               <${h}>${say(service.name)}</${h}>${page === "home" ? `<p class="lead">${say(service.short)}</p>` : ""}<p class="service-text">${say(service.text)}</p>
               <div class="buttons">
                 <a class="button${service.picture ? " light" : ""}" href="${bookLink(en(service.name))}" aria-label="${say("Book {what}", { what: t(service.name) })}">${say("Book")}</a>
-                <button class="button ${service.picture ? "line" : "line-dark"} see-more" aria-expanded="${Boolean(preview)}" aria-controls="${service.id}-prices"><span>${say(seeMore(preview))}</span> ${chevron}</button>
+                <button class="button ${service.picture ? "line" : "line-dark"} see-more" aria-expanded="${startsOpen(index)}" aria-controls="${service.id}-prices"><span>${say(seeMore(startsOpen(index)))}</span> ${chevron}</button>
               </div>`)}
             </div>
             <table id="${service.id}-prices">
@@ -1012,7 +1013,10 @@ function drawSite(content, preview) {
   const change = JSON.parse(memory.get(tab, "languageChange") || "null");
   if (change) {
     try { sessionStorage.removeItem("languageChange"); } catch {}
-    change.open?.forEach(openService);
+    if (change.open) {
+      document.querySelectorAll(".service.open").forEach((service) => setService(service, false));
+      change.open.forEach(openService);
+    }
     if (form) Object.entries(change.form).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value; });
     const goBack = () => {
       const part = parts()[change.part];
