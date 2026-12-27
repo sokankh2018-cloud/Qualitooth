@@ -95,6 +95,62 @@ function waveFlags(canvas, signal) {
   });
 }
 
+/* ---------- The About Us text on a phone ----------
+   Every line ends at the same word as on a computer. The letters get smaller, so the
+   lines fit the screen. It is measured again for every text, also after a change in admin. */
+function keepLines(texts, signal) {
+  if (!texts.length) return;
+  const words = texts.map((text) => text.innerHTML);
+  const box = texts[0].parentElement;
+  let screen;
+  const lay = () => {
+    screen = document.documentElement.clientWidth;
+    const reset = () => texts.forEach((text, index) => {
+      text.innerHTML = words[index];
+      text.removeAttribute("style");
+    });
+    reset();
+    const look = getComputedStyle(texts[0]);
+    const size = parseFloat(look.fontSize);
+    // First as wide as on a computer (see .intro and .page-top p in style.css)
+    texts.forEach((text) => { text.style.width = box.matches(".intro") ? "680px" : look.maxWidth; });
+    if (box.getBoundingClientRect().width >= parseFloat(look.width)) return reset();
+
+    // Find where the lines end, and keep them there
+    let widest = 0;
+    texts.forEach((text) => {
+      const breaks = [];
+      const range = document.createRange();
+      const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+      let line;
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        for (let index = 0; index < node.length; index++) {
+          range.setStart(node, index);
+          range.setEnd(node, index + 1);
+          const place = range.getBoundingClientRect();
+          if (!place.width) continue;
+          const middle = place.top + place.height / 2;
+          if (line === undefined || middle > line + size) {
+            if (line !== undefined && !(index === 0 && node.previousSibling?.nodeName === "BR")) breaks.push([node, index]);
+            line = middle;
+          }
+        }
+      }
+      breaks.reverse().forEach(([node, index]) => node.splitText(index).before(document.createElement("br")));
+      Object.assign(text.style, { whiteSpace: "nowrap", width: "" });
+      range.selectNodeContents(text);
+      widest = Math.max(widest, range.getBoundingClientRect().width);
+    });
+    // Then as big as the screen allows
+    const space = screen - box.getBoundingClientRect().left - parseFloat(getComputedStyle(box).paddingLeft) - 8;
+    texts.forEach((text) => { text.style.fontSize = `${Math.min(size, Math.floor((space / widest) * size * 20) / 20)}px`; });
+  };
+  lay();
+  document.fonts.addEventListener("loadingdone", lay, { signal });
+  addEventListener("resize", () => { if (document.documentElement.clientWidth !== screen) lay(); }, { signal });
+}
+
 /* Makes the whole page. "preview" is only used inside the admin page. */
 function drawSite(content, preview) {
   drawing?.abort();
@@ -138,6 +194,8 @@ function drawSite(content, preview) {
   };
   const say = (english, fill) => safe(t(english, fill));
   const gap = lang === "zh" ? "" : " "; // Chinese has no space between sentences
+  // A longer text: an empty line in it starts a new paragraph. It goes inside a <p>
+  const paragraphs = (text, fill) => say(text, fill).trim().split(/\n\s*\n/).join("</p><p>").replaceAll("\n", "<br>");
   const fullStop = { en: ".", km: "។", zh: "。" }[lang];
   const clinic = t(name);
   const priceWords = (price) => {
@@ -280,7 +338,7 @@ function drawSite(content, preview) {
   const intros = {
     services: [say("Our Service & Price List"), say(texts.services)],
     packages: [say("Package"), say(texts.packages)],
-    about: [say("About Us"), say(texts.about, { name: clinic })],
+    about: [say("About Us"), paragraphs(texts.about, { name: clinic })],
     contact: [say("Contact Us"), say(texts.contact)],
     maps: [say("Maps"), say(texts.maps, { name: clinic })],
     booking: [say("Book Appointment"), say(texts.booking)],
@@ -536,7 +594,7 @@ function drawSite(content, preview) {
       </section>
 
       <section class="long dark tone-about" id="about"><div class="wrap long-part">
-        <div class="intro"><h2>${intros.about[0]}</h2><p><b>${say(texts.aboutLead)}${fullStop}</b>${gap}${intros.about[1]}</p></div>
+        <div class="intro"><h2>${intros.about[0]}</h2><p>${t(texts.aboutLead) ? `<b>${say(texts.aboutLead)}${fullStop}</b>${gap}` : ""}${intros.about[1]}</p></div>
         ${teamHtml("h3")}
       </div></section>
 
@@ -925,6 +983,9 @@ function drawSite(content, preview) {
   const hero = document.querySelector(".hero");
   if (hero) waveFlags(hero.querySelector(".flag"), signal);
 
+  // The About Us text has the same lines on every screen
+  keepLines([...document.querySelectorAll(page === "about" ? ".page-top p" : ".tone-about .intro:first-child p")], signal);
+
   if (preview) return;
 
   // The tooth and the big word follow the mouse a little
@@ -1067,7 +1128,7 @@ const complete = (data) => ({
   branches: window.realBranches(data?.branches || window.SITE.branches),
   contact: { ...window.SITE.contact, ...data?.contact },
   home: { ...window.SITE.home, ...data?.home },
-  texts: { ...window.SITE.texts, ...data?.texts },
+  texts: window.realTexts(data?.texts),
 });
 
 async function loadContent() {

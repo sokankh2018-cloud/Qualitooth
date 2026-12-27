@@ -127,6 +127,8 @@ textarea {
 
 textarea {
   min-height: 92px;
+  max-height: 420px;
+  field-sizing: content; /* as high as the text */
   resize: vertical;
 }
 

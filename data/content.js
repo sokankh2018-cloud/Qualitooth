@@ -263,8 +263,26 @@ window.SITE = {
     packagesLead: "One plan for you, your family or a special time in your life.",
     packages: "Choose the package that fits you. Not sure which one? Tell us who is coming and we will help you choose.",
     packagesNote: "Any unused quantity can be transferred to someone else.",
-    aboutLead: "Who will look after you",
-    about: "Meet the people at {name}.",
+    // Bold words before the text below, only on the home page. Empty: not shown
+    aboutLead: "",
+    // English, Khmer and Chinese together. An empty line starts a new paragraph
+    about: {
+      en: `Qualitooth Dental Clinic is the dental care provider founded by the professional, internationally exposed and experienced dentists who share the common goal to offer kids and adults in Cambodia the best dental care experiences. Inspired by the German dental standard, our co-founders got their dental specialist degrees from the University in Germany. Thus, today we are the Germany standard dental clinic.
+
+We are the true believers that preventative care and education are the keys to optimal dental health. Not only are we focused on the beauty of your smile, we’re also concerned about your health.
+
+At Qualitooth, kids love us; adults trust us!`,
+      km: `គ្លីនិកធ្មេញ Qualitooth គឺជាគ្លីនិកថែទាំធ្មេញដែលបង្កើតឡើងដោយទន្តពេទ្យដែលមានជំនាញ មានបទពិសោធន៍ និងធ្លាប់ឆ្លងកាត់បទពិសោធន៍អន្តរជាតិ ដែលមានគោលដៅរួមគ្នាក្នុងការផ្តល់ជូនកុមារ និងមនុស្សពេញវ័យនៅកម្ពុជា នូវបទពិសោធន៍ថែទាំធ្មេញដ៏ល្អបំផុត។ ដោយទទួលការបំផុសគំនិតពីស្តង់ដារទន្តសាស្ត្រអាល្លឺម៉ង់ សហស្ថាបនិករបស់យើងបានទទួលសញ្ញាបត្រឯកទេសទន្តសាស្ត្រពីសាកលវិទ្យាល័យនៅប្រទេសអាល្លឺម៉ង់។ ដូច្នេះ សព្វថ្ងៃនេះ យើងគឺជាគ្លីនិកធ្មេញស្តង់ដារអាល្លឺម៉ង់។
+
+យើងជឿជាក់យ៉ាងមុតមាំថា ការថែទាំបង្ការ និងការអប់រំ គឺជាគន្លឹះនៃសុខភាពធ្មេញដ៏ល្អបំផុត។ យើងមិនត្រឹមតែផ្តោតលើភាពស្រស់ស្អាតនៃស្នាមញញឹមរបស់អ្នកប៉ុណ្ណោះទេ យើងក៏យកចិត្តទុកដាក់ចំពោះសុខភាពរបស់អ្នកផងដែរ។
+
+នៅ Qualitooth ក្មេងៗស្រឡាញ់យើង មនុស្សពេញវ័យមានទំនុកចិត្តយើង!`,
+      zh: `Qualitooth 牙科诊所由一群专业、经验丰富并具有国际背景的牙医创立。我们有着共同的目标：为柬埔寨的儿童和成人提供最好的牙科护理体验。受德国牙科标准的启发，我们的联合创始人在德国的大学取得了牙科专科学位。因此，今天的我们是一家德国标准的牙科诊所。
+
+我们坚信，预防护理和口腔健康教育是保持最佳牙齿健康的关键。我们不仅关注您笑容的美丽，也关心您的健康。
+
+在 Qualitooth，孩子们喜欢我们，大人们信任我们！`,
+    },
     photosTitle: "Meet our team",
     photosText: "A few moments from our clinic.",
     contact: "Ask a question, change your appointment or tell us about a tooth that hurts.",
@@ -286,6 +304,20 @@ window.realTeam = (team) =>
     const example = (person) => !person.photo && /^(Doctor|Dentist) Name$/.test(person.name?.en ?? person.name);
     return first && group.people.length && group.people.every(example) ? { ...first, name: group.name } : group;
   });
+
+/* The About Us text saved in the admin page before it could be long (the first short
+   text, or a text that was cut off) shows the text from this file. */
+window.realTexts = (saved) => {
+  const { aboutLead, about } = window.SITE.texts;
+  const lead = saved?.aboutLead?.en || "";
+  const cutOff = lead.length > 100 && about.en.startsWith(lead);
+  return {
+    ...window.SITE.texts,
+    ...saved,
+    ...((cutOff || lead === "Who will look after you") && { aboutLead }),
+    ...(saved?.about?.en === "Meet the people at {name}." && { about }),
+  };
+};
 
 /* A package saved in the admin page without a price, a picture and "what is
    included" shows the price, picture and words from this file. */

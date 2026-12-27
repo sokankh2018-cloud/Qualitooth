@@ -40,7 +40,6 @@ window.TRANSLATIONS = {
     km: "កញ្ចប់សម្រាប់អ្នក គ្រួសាររបស់អ្នក ឬពេលវេលាពិសេសក្នុងជីវិតរបស់អ្នក។",
     zh: "为您、您的家人或人生中的特别时刻准备的套餐。",
   },
-  "Who will look after you": { km: "អ្នកដែលនឹងថែទាំអ្នក", zh: "谁来照顾您" },
 
   /* ---------- 3. TOP OF EACH PAGE ---------- */
   "Prices can change with the condition of your teeth. We always tell you the cost before we start.": {
@@ -51,7 +50,6 @@ window.TRANSLATIONS = {
     km: "សូមជ្រើសរើសកញ្ចប់ដែលសមនឹងអ្នក។ មិនប្រាកដថាត្រូវយកមួយណាមែនទេ? ប្រាប់យើងថាអ្នកណានឹងមក យើងនឹងជួយអ្នកជ្រើសរើស។",
     zh: "请选择适合您的套餐。不确定选哪一个？告诉我们谁会来就诊，我们帮您选择。",
   },
-  "Meet the people at {name}.": { km: "ស្គាល់ក្រុមការងាររបស់ {name}។", zh: "认识 {name}的团队。" },
   "Ask a question, change your appointment or tell us about a tooth that hurts.": {
     km: "សួរសំណួរ ប្តូរការណាត់ជួប ឬប្រាប់យើងអំពីធ្មេញដែលឈឺ។",
     zh: "欢迎咨询问题、更改预约，或告诉我们哪颗牙疼。",

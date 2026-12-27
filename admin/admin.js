@@ -94,7 +94,7 @@ function prepare(data) {
   const site = { ...first, ...copy(data || {}) };
   const contact = { ...first.contact, ...site.contact };
   const home = { ...first.home, ...site.home };
-  const texts = { ...first.texts, ...site.texts };
+  const texts = window.realTexts(site.texts);
   return {
     name: text(site.name),
     contact: {
@@ -957,9 +957,9 @@ function teamPage() {
   return `
     <div class="card">
       <h2>Text above the team</h2>
-      ${languageField("texts.aboutLead", "First sentence, on the home page")}
-      ${languageField("texts.about", "Text", { max: 400, long: true })}
-      <p class="hint">Keep {name}. The website writes the clinic name there.</p>
+      ${languageField("texts.about", "About Us text", { max: 3000, long: true })}
+      <p class="hint">To start a new paragraph, leave one empty line.</p>
+      ${languageField("texts.aboutLead", "Bold words before the text, only on the home page. It can be empty", { max: 200 })}
       ${languageHint}
     </div>
     ${content.team
