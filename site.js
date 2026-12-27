@@ -899,16 +899,18 @@ function drawSite(content, preview) {
       if (canSendBookings) {
         sendButton.disabled = true;
         sendButton.textContent = t("Sending...");
-        const { number, problem } = await sendBooking({
+        const { saved, problem } = await sendBooking({
           name: data.name.trim(), phone: data.phone.trim(), service: data.service,
           day: data.date, time: data.time.slice(0, 5), note: data.note.trim(), language: lang,
         });
         sendButton.disabled = false;
         sendButton.innerHTML = sendLabel;
-        if (number) {
+        if (saved) {
+          const number = bookingNumber(saved);
+          const date = saved.sentDay.split("-").reverse().join("/");
           const trial = trialMode ? "<p><b>Trial:</b> this request is saved only in this browser. Open admin/index.html to see it.</p>" : "";
           showPopup(say("Request sent"), say("Thank you. We will contact you to confirm the time."),
-            `<p>${say("Your request number: {number}", { number: bookingNumber(number) })}</p>${trial}<pre>${bookingNumber(number)}\n${safe(message)}</pre>`);
+            `<p><b>${say("Your request number: {number}", { number })}</b><br>${say("Sent on {date}", { date })}</p>${trial}<pre>${number}, ${t("Sent on {date}").replace("{date}", date)}\n${safe(message)}</pre>`);
           form.reset();
           return;
         }
@@ -1087,8 +1089,10 @@ function askDatabase(path, data, wait) {
 }
 
 /* ---------- Send a booking ---------- */
-// The database counts from 1001. People see #QT01, #QT02... #QT100. The same in admin/admin.js and telegram-alerts.sql
-const bookingNumber = (id) => `#QT${String(id - 1000).padStart(2, "0")}`;
+// The numbers start again at #QT01 each day (Cambodia time), so the day is always next to the number.
+// A booking without a number shows its id, for example #1042. The same in admin/admin.js
+const bookingNumber = ({ id, dayNumber }) => (dayNumber ? `#QT${String(dayNumber).padStart(2, "0")}` : `#${id}`);
+const clinicToday = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Phnom_Penh" }); // 2026-12-31
 
 let lastBooking = {}; // the same request sent again keeps its key, so it is saved only once
 async function sendBooking(booking) {
@@ -1107,7 +1111,7 @@ async function sendBooking(booking) {
     }
     if (!answer?.number) return { problem: answer?.problem || "database" };
     lastBooking = {};
-    return { number: answer.number };
+    return { saved: { id: answer.number, dayNumber: answer.dayNumber, sentDay: answer.sentDay || clinicToday() } };
   } catch {
     return { problem: "database" };
   }
@@ -1117,8 +1121,10 @@ function saveTrialBooking(booking) {
   if (booking.phone.replace(/[^\d០-៩]/g, "").length < 6) return { problem: "phone" };
   const bookings = JSON.parse(memory.get(local, "qualitoothTrialBookings") || "[]");
   const id = Math.max(1000, ...bookings.map((item) => item.id)) + 1;
-  bookings.unshift({ id, created: new Date().toISOString(), status: "new", ...booking });
-  return memory.set(local, "qualitoothTrialBookings", JSON.stringify(bookings)) ? { number: id } : {};
+  const sentDay = clinicToday();
+  const dayNumber = Math.max(0, ...bookings.filter((item) => item.sentDay === sentDay).map((item) => item.dayNumber)) + 1;
+  bookings.unshift({ id, dayNumber, sentDay, created: new Date().toISOString(), status: "new", ...booking });
+  return memory.set(local, "qualitoothTrialBookings", JSON.stringify(bookings)) ? { number: id, dayNumber, sentDay } : {};
 }
 
 /* ---------- Load the words ----------

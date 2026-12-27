@@ -216,8 +216,17 @@ const databaseServer = {
     await result(pictures.upload(name, file, { contentType: file.type, cacheControl: "31536000" }));
     return { path: pictures.getPublicUrl(name).data.publicUrl };
   },
-  bookings: ({ status, search, before }) =>
-    result(database.rpc("list_bookings", { with_status: status, search, before_id: before })),
+  bookings: ({ status, search, before, date, from, to }) =>
+    result(
+      database.rpc("list_bookings", {
+        with_status: status,
+        search,
+        before_id: before,
+        by_date: date,
+        from_day: from,
+        to_day: to,
+      }),
+    ),
   async bookingCount() {
     const { count, error } = await database
       .from("bookings")
@@ -298,17 +307,33 @@ const trialServer = {
   read: () => JSON.parse(memory.read("qualitoothTrialBookings")) || [],
   write: (bookings) => memory.write("qualitoothTrialBookings", JSON.stringify(bookings)),
   newBookings: (bookings) => bookings.filter((booking) => booking.status === "new").length,
-  async bookings({ status, search, before }) {
+  async bookings({ status, search, before, date, from, to }) {
     const all = this.read();
-    const words = search.toLowerCase();
-    const found = all.filter(
+    const words = search.trim().toLowerCase();
+    const dayNumber = Number(words.match(/^#?\s*qt\s*(\d+)$/)?.[1]);
+    const dayOf = (booking) => (date === "sent" ? sentDay(booking) : booking.day);
+    const matching = all.filter(
       (booking) =>
-        (!status || booking.status === status) &&
-        (!before || booking.id < before) &&
-        (String(booking.id) === words.replace("#", "") ||
+        (!from || (dayOf(booking) >= from && dayOf(booking) <= to)) &&
+        (booking.dayNumber === dayNumber ||
+          String(booking.id) === words.replace("#", "") ||
           [booking.name, booking.phone, booking.service].some((value) => value.toLowerCase().includes(words))),
     );
-    return { bookings: found.slice(0, 50), more: found.length > 50, newBookings: this.newBookings(all) };
+    const count = (list) => list.reduce((counts, key) => ({ ...counts, [key]: (counts[key] || 0) + 1 }), {});
+    const chosen = matching.filter((booking) => !status || booking.status === status);
+    const visit = (booking) => `${booking.day} ${booking.time} ${booking.id}`;
+    chosen.sort((a, b) => (from && date === "visit" ? visit(a).localeCompare(visit(b)) : b.id - a.id));
+    const start = chosen.findIndex((booking) => booking.id === before) + 1;
+    const groups = count(chosen.map((booking) => dayOf(booking).slice(0, from ? 10 : 7)));
+    return {
+      bookings: chosen.slice(start, start + 50),
+      more: chosen.length > start + 50,
+      statuses: count(matching.map((booking) => booking.status)),
+      groups: Object.keys(groups)
+        .sort()
+        .map((day) => ({ day, count: groups[day] })),
+      newBookings: this.newBookings(all),
+    };
   },
   async bookingCount() {
     return { newBookings: this.newBookings(this.read()) };
@@ -1312,6 +1337,9 @@ document.addEventListener("click", async (event) => {
       .forEach((item) => item.setAttribute("aria-pressed", item === button));
     loadBookings();
   }
+  if (data.bookingPeriod) chooseBookingPeriod(data.bookingPeriod);
+  if (data.bookingStep) stepBookingPeriod(Number(data.bookingStep));
+  if (data.bookingOpen) setBookingPeriod(data.bookingOpen);
   if (data.bookingDone) setBookingStatus(Number(data.bookingDone), "done");
   if (data.bookingDelete) deleteBooking(Number(data.bookingDelete));
   if ("bookingRefresh" in data) loadBookings();
@@ -1425,41 +1453,133 @@ let bookings = [];
 let moreBookings = false;
 let bookingFilter = "";
 let bookingSearch = "";
+let bookingPeriod = ""; // "" is all time, "2026-12" is a month, "2026-12-31" is a day
+let bookingDate = "visit"; // the day of the visit, or "sent": the day the booking was sent
+let bookingCounts = { statuses: {}, groups: [] };
 let bookingLoad = 0; // only the newest answer is shown
 
 function bookingsPage() {
+  const periods = { all: "All time", month: "Month", day: "Day" };
   return `
+    <div class="line">
+      <div class="choices" role="group" aria-label="Show bookings of">
+        ${Object.entries(periods)
+          .map(([key, name]) => `<button data-booking-period="${key}">${name}</button>`)
+          .join("")}
+      </div>
+      <div class="line" id="bookingSteps">
+        <button class="button" data-booking-step="-1" aria-label="Earlier">&lsaquo;</button>
+        <input id="bookingDay" type="date" aria-label="Day">
+        <button class="button" data-booking-step="1" aria-label="Later">&rsaquo;</button>
+      </div>
+      <label class="booking-date">Use
+        <select id="bookingDate">
+          <option value="visit">Day of the visit</option>
+          <option value="sent">Day the booking was sent</option>
+        </select>
+      </label>
+    </div>
+    <div class="booking-total">
+      <h2 id="bookingTotal" aria-live="polite"></h2>
+      <div class="booking-groups" id="bookingGroups"></div>
+    </div>
     <div class="line">
       <div class="choices" role="group" aria-label="Show bookings">
         ${Object.entries({ "": "All", ...BOOKING_STATUS })
           .map(
             ([status, name]) =>
-              `<button data-booking-filter="${status}" aria-pressed="${status === bookingFilter}">${name}</button>`,
+              `<button data-booking-filter="${status}" aria-pressed="${status === bookingFilter}">${name} <span></span></button>`,
           )
           .join("")}
       </div>
       <input id="bookingSearch" type="search" value="${safe(bookingSearch)}" placeholder="Name, phone or number like QT01" aria-label="Search bookings">
       <button class="button" data-booking-refresh>Refresh</button>
     </div>
-    <div id="bookingList" aria-live="polite"><p class="hint">Loading bookings...</p></div>`;
+    <div id="bookingList"><p class="hint">Loading bookings...</p></div>`;
 }
 
-// The database counts from 1001. People see #QT01, #QT02... #QT100. The same in site.js and telegram-alerts.sql
-const bookingNumber = (id) => `#QT${String(id - 1000).padStart(2, "0")}`;
-// Search for QT01, #QT01 or qt1: the database knows it as #1001
-const searchWords = (words) => words.trim().replace(/^#?\s*qt\s*(\d+)$/i, (all, number) => `#${1000 + Number(number)}`);
+// The numbers start again at #QT01 each day (Cambodia time), so the day is always next to the number.
+// A booking without a number shows its id, for example #1042. The same in site.js
+const bookingNumber = ({ id, dayNumber }) => (dayNumber ? `#QT${String(dayNumber).padStart(2, "0")}` : `#${id}`);
+const CLINIC_TIME = { timeZone: "Asia/Phnom_Penh" };
+const clinicDay = (time) => new Date(time).toLocaleDateString("sv-SE", CLINIC_TIME); // 2026-12-31
+const sentDay = (booking) => booking.sentDay || clinicDay(booking.created);
+const bookingName = (booking) => `Booking ${bookingNumber(booking)} of ${dayName(sentDay(booking))}`;
+
+// "2026-12-31" is Thu, 31 Dec 2026 and "2026-12" is December 2026
+function dayName(day, options = { day: "numeric", month: "short", year: "numeric" }) {
+  if (day.length === 7) [day, options] = [`${day}-01`, { month: "long", year: "numeric" }];
+  return new Date(`${day}T00:00`).toLocaleDateString("en-GB", options);
+}
+const WEEKDAY = { weekday: "short", day: "numeric", month: "short", year: "numeric" };
+
+function setBookingPeriod(period) {
+  bookingPeriod = period;
+  loadBookings();
+}
+
+function chooseBookingPeriod(kind) {
+  const today = clinicDay(Date.now());
+  const month = bookingPeriod.slice(0, 7) || today.slice(0, 7);
+  const day = today.startsWith(month) ? today : `${month}-01`;
+  setBookingPeriod({ all: "", month, day: bookingPeriod.length === 10 ? bookingPeriod : day }[kind]);
+}
+
+function stepBookingPeriod(step) {
+  const [year, month, day] = bookingPeriod.split("-").map(Number);
+  const next = day ? Date.UTC(year, month - 1, day + step) : Date.UTC(year, month - 1 + step, 1);
+  setBookingPeriod(new Date(next).toISOString().slice(0, bookingPeriod.length));
+}
+
+// The buttons and counts above the list
+function showBookingPeriod() {
+  const kind = { 0: "all", 7: "month", 10: "day" }[bookingPeriod.length];
+  document
+    .querySelectorAll("[data-booking-period]")
+    .forEach((button) => button.setAttribute("aria-pressed", button.dataset.bookingPeriod === kind));
+  get("bookingSteps").hidden = kind === "all";
+  get("bookingDay").hidden = kind !== "day";
+  if (kind === "day" && get("bookingDay").value !== bookingPeriod) get("bookingDay").value = bookingPeriod;
+  get("bookingDate").value = bookingDate;
+
+  const { statuses, groups } = bookingCounts;
+  const all = Object.values(statuses).reduce((sum, count) => sum + count, 0);
+  document.querySelectorAll("[data-booking-filter]").forEach((button) => {
+    const status = button.dataset.bookingFilter;
+    button.querySelector("span").textContent = status ? statuses[status] || 0 : all;
+  });
+  const total = bookingFilter ? statuses[bookingFilter] || 0 : all;
+  const title = kind === "all" ? "All time" : dayName(bookingPeriod, kind === "day" ? WEEKDAY : undefined);
+  get("bookingTotal").textContent = `${title}: ${total} ${total === 1 ? "booking" : "bookings"}`;
+  get("bookingGroups").innerHTML =
+    kind === "day"
+      ? ""
+      : (kind === "all" ? [...groups].reverse() : groups)
+          .map(({ day, count }) => {
+            const name = kind === "all" ? dayName(day) : dayName(day, { weekday: "short", day: "numeric" });
+            return `<button data-booking-open="${day}">${name} <b>${count}</b></button>`;
+          })
+          .join("");
+}
 
 async function loadBookings(more = false) {
   const load = ++bookingLoad;
+  const [year, month] = bookingPeriod.split("-").map(Number);
+  const wholeMonth = bookingPeriod.length === 7;
+  const lastDay = wholeMonth && new Date(Date.UTC(year, month, 0)).getUTCDate();
   try {
     const answer = await server("bookings", {
       status: bookingFilter,
-      search: searchWords(bookingSearch),
+      search: bookingSearch.trim(),
       before: more ? bookings.at(-1).id : 0,
+      date: bookingDate,
+      from: wholeMonth ? `${bookingPeriod}-01` : bookingPeriod || null,
+      to: wholeMonth ? `${bookingPeriod}-${lastDay}` : bookingPeriod || null,
     });
     if (load !== bookingLoad || get("adminPage").hidden) return;
     bookings = more ? [...bookings, ...answer.bookings] : answer.bookings;
     moreBookings = answer.more;
+    bookingCounts = answer;
     showBadge(answer.newBookings);
     showBookings();
   } catch (problem) {
@@ -1473,13 +1593,22 @@ function showBookings() {
   if (page !== "bookings") return;
   const open = [...document.querySelectorAll(".order[open]")].map((item) => item.dataset.booking);
   const nothing =
-    bookingFilter || bookingSearch.trim()
-      ? "<h2>No bookings found</h2><p>Try another word, or choose All.</p>"
+    bookingFilter || bookingSearch.trim() || bookingPeriod
+      ? "<h2>No bookings found</h2><p>Try another day or word, or choose All time and All.</p>"
       : `<h2>No bookings yet</h2><p>When a visitor sends the Book Appointment form, it shows here.</p>
          ${trial ? '<div><button class="button" data-booking-example>Add an example booking</button></div>' : ""}`;
+  let lastDay;
+  // A month has a title above each day
+  const dayTitle = (booking) => {
+    const day = bookingDate === "sent" ? sentDay(booking) : booking.day;
+    if (bookingPeriod.length !== 7 || day === lastDay) return "";
+    lastDay = day;
+    return `<h3>${dayName(day, WEEKDAY)}</h3>`;
+  };
+  showBookingPeriod();
   get("bookingList").innerHTML = bookings.length
-    ? bookings.map((booking) => bookingHtml(booking, open.includes(String(booking.id)))).join("") +
-      (moreBookings ? '<button class="button" data-booking-more>Show older bookings</button>' : "")
+    ? bookings.map((booking) => dayTitle(booking) + bookingHtml(booking, open.includes(String(booking.id)))).join("") +
+      (moreBookings ? '<button class="button" data-booking-more>Show more bookings</button>' : "")
     : `<div class="card">${nothing}</div>`;
 }
 
@@ -1488,24 +1617,24 @@ const callNumber = (phone) =>
   phone.replace(/[០-៩]/g, (digit) => "០១២៣៤៥៦៧៨៩".indexOf(digit)).replace(/[^\d+]/g, "");
 
 function bookingHtml(booking, open) {
-  const sent = new Date(booking.created).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
-  const day = new Date(`${booking.day}T00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const sent = new Date(booking.created).toLocaleString("en-GB", { ...CLINIC_TIME, dateStyle: "medium", timeStyle: "short" });
+  const day = dayName(booking.day, WEEKDAY);
   const status = Object.entries(BOOKING_STATUS)
     .map(([key, name]) => `<option value="${key}" ${key === booking.status ? "selected" : ""}>${name}</option>`)
     .join("");
   return `
     <details class="order" data-booking="${booking.id}" ${open ? "open" : ""}>
       <summary>
-        <b>${bookingNumber(booking.id)}</b>
+        <b class="order-number">${bookingNumber(booking)}<small>Sent ${dayName(sentDay(booking))}</small></b>
         <span class="order-name">${safe(booking.name)}<small>${safe(booking.service)}</small></span>
-        <b class="visit">${safe(day)}<small>${safe(booking.time)}</small></b>
+        <b class="visit"><small>Visit</small>${safe(day)}, ${safe(booking.time)}</b>
         <span class="order-status ${booking.status}">${BOOKING_STATUS[booking.status]}</span>
       </summary>
       <div class="order-details">
         <dl>
           <dt>Phone</dt><dd><a href="tel:${callNumber(booking.phone)}">${safe(booking.phone)}</a></dd>
           <dt>For</dt><dd>${safe(booking.service)}</dd>
-          <dt>Day</dt><dd>${safe(day)}, ${safe(booking.time)}</dd>
+          <dt>Visit</dt><dd>${safe(day)}, ${safe(booking.time)}</dd>
           ${booking.note ? `<dt>Note</dt><dd>${safe(booking.note)}</dd>` : ""}
           <dt>Language</dt><dd>${SPOKEN[booking.language] || ""}</dd>
           <dt>Sent</dt><dd>${sent}</dd>
@@ -1530,15 +1659,26 @@ get("page").addEventListener("input", (event) => {
 get("page").addEventListener("change", (event) => {
   const id = Number(event.target.dataset.bookingStatus);
   if (id) setBookingStatus(id, event.target.value);
+  if (event.target.id === "bookingDate") {
+    bookingDate = event.target.value;
+    loadBookings();
+  }
+  // A year that is not finished yet starts with 0
+  if (event.target.id === "bookingDay" && /^[1-9]/.test(event.target.value)) setBookingPeriod(event.target.value);
 });
 
 async function setBookingStatus(id, status) {
   try {
     const answer = await server("bookingStatus", { id, status });
     const booking = bookings.find((item) => item.id === id);
-    if (booking) booking.status = status;
+    const { statuses } = bookingCounts;
+    if (booking) {
+      statuses[booking.status]--;
+      statuses[status] = (statuses[status] || 0) + 1;
+      booking.status = status;
+    }
     showBadge(answer.newBookings);
-    showMessage(`Booking ${bookingNumber(id)}: ${BOOKING_STATUS[status]}`);
+    showMessage(`${booking ? bookingName(booking) : "Booking"}: ${BOOKING_STATUS[status]}`);
   } catch (problem) {
     showMessage(problem.message, true);
   }
@@ -1547,13 +1687,13 @@ async function setBookingStatus(id, status) {
 
 async function deleteBooking(id) {
   const warning = "The booking and the patient's details are removed forever. This cannot be undone.";
-  if (!(await ask(`Delete booking ${bookingNumber(id)}?`, warning, "Delete"))) return;
+  const name = bookingName(bookings.find((booking) => booking.id === id));
+  if (!(await ask(`Delete ${name.replace("B", "b")}?`, warning, "Delete"))) return;
   try {
     const answer = await server("bookingDelete", { id });
-    bookings = bookings.filter((booking) => booking.id !== id);
     showBadge(answer.newBookings);
-    showBookings();
-    showMessage(`Booking ${bookingNumber(id)} deleted`);
+    showMessage(`${name} deleted`);
+    loadBookings();
   } catch (problem) {
     showMessage(problem.message, true);
   }
@@ -1564,6 +1704,8 @@ function addExampleBooking() {
   trialServer.write([
     {
       id: 1001,
+      dayNumber: 1,
+      sentDay: clinicDay(Date.now()),
       created: new Date().toISOString(),
       status: "new",
       name: "Example Patient",

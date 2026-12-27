@@ -272,6 +272,7 @@ window.TRANSLATIONS = {
     km: "សូមអរគុណ។ យើងនឹងទាក់ទងអ្នកដើម្បីបញ្ជាក់ម៉ោង។",
     zh: "谢谢您。我们会联系您确认时间。",
   },
+  "Sent on {date}": { km: "ផ្ញើនៅថ្ងៃទី {date}", zh: "提交日期：{date}" },
   "Your request number: {number}": { km: "លេខសំណើរបស់អ្នក៖ {number}", zh: "您的申请编号：{number}" },
   "Your request was not sent": { km: "សំណើរបស់អ្នកមិនបានផ្ញើទេ", zh: "您的预约申请没有发送" },
   "Please check your phone number.": { km: "សូមពិនិត្យលេខទូរស័ព្ទរបស់អ្នកម្តងទៀត។", zh: "请检查您的电话号码。" },
