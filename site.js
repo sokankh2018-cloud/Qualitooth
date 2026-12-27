@@ -913,7 +913,7 @@ function drawSite(content, preview) {
     const fitBanner = () => {
       const phone = matchMedia("(max-width: 700px)").matches;
       shrink(big);
-      shrink(title, () => bottom(title) > (phone ? picture : buttons).offsetTop);
+      shrink(title, () => bottom(title) > buttons.offsetTop);
       shrink(note, () => (phone ? note.offsetTop < bottom(picture) : bottom(note) > stage.clientHeight));
     };
     fitBanner();
