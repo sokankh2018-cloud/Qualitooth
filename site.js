@@ -14,69 +14,81 @@ const tab = () => sessionStorage;
 
 let drawing; // the listeners of the page that is shown now
 
-/* ---------- The flags behind the banner words ----------
-   Each flag is cut into thin strips. The strips go up and down like a wave, with
-   light and shade in the folds, so it looks like cloth in the wind. */
-const flagPictures = Object.fromEntries(
-  ["germany", "cambodia"].map((country) => [country, Object.assign(new Image(), { src: `images/flag-${country}.svg` })]),
-);
+/* ---------- The flags behind the banner title ----------
+   The two flags take turns in the same place. The flag is cut into thin strips. The
+   strips go up and down like a wave, with light and shade in the folds, so it looks
+   like cloth in the wind. */
+const FIRST_FLAG_SECONDS = 3;
+const FLAG_SECONDS = 5;
+const FLAG_CHANGE_SECONDS = 0.8;
+const flagPictures = ["cambodia", "germany"].map((country) => Object.assign(new Image(), { src: `images/flag-${country}.svg` }));
+let flagStart; // when the first flag was shown
 
-function waveFlags(hero, signal) {
-  const flags = [...hero.querySelectorAll(".flag")].map((canvas) => ({ canvas, picture: flagPictures[canvas.dataset.flag] }));
+function waveFlags(canvas, signal) {
+  const pen = canvas.getContext("2d");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let flats = [];
   let visible = true;
   let frame;
 
   const draw = (time) => {
-    for (const { canvas, flat } of flags) {
-      if (!flat) continue;
-      const pen = canvas.getContext("2d");
-      const { width, height } = canvas;
-      const room = (height - flat.height) / 2; // empty space above and under the flag, for the waves
-      pen.clearRect(0, 0, width, height);
-      for (let x = 0; x < width; x += 2) {
-        const place = (x / width) * 8 - time / 450;
-        const loose = 0.35 + (0.65 * x) / width; // the left side moves less, as on a flagpole
-        const y = room * (1 + loose * Math.sin(place));
-        const slope = loose * Math.cos(place);
-        pen.drawImage(flat, x, 0, 2, flat.height, x, y, 2, flat.height);
-        pen.fillStyle = `rgb(0 0 0 / ${0.2 + slope * 0.18})`;
-        pen.fillRect(x, y, 2, flat.height);
-      }
+    if (flats.length < flagPictures.length) return;
+    flagStart ??= time;
+    // Which flag is shown now, and how much of the next one is already there
+    const seconds = (time - flagStart) / 1000 + FLAG_SECONDS - FIRST_FLAG_SECONDS;
+    const turn = Math.floor(seconds / FLAG_SECONDS);
+    const change = turn ? Math.min(1, (seconds % FLAG_SECONDS) / FLAG_CHANGE_SECONDS) : 1;
+    const now = flats[turn % 2];
+    const before = flats[(turn + 1) % 2];
+
+    const { width, height } = canvas;
+    const room = (height - now.height) / 2; // empty space above and under the flag, for the waves
+    const wind = still.matches ? 0 : time / 450;
+    pen.clearRect(0, 0, width, height);
+    for (let x = 0; x < width; x += 2) {
+      const place = (x / width) * 8 - wind;
+      const loose = 0.35 + (0.65 * x) / width; // the left side moves less, as on a flagpole
+      const y = room * (1 + loose * Math.sin(place));
+      const slope = loose * Math.cos(place);
+      if (change < 1) pen.drawImage(before, x, 0, 2, now.height, x, y, 2, now.height);
+      pen.globalAlpha = change;
+      pen.drawImage(now, x, 0, 2, now.height, x, y, 2, now.height);
+      pen.globalAlpha = 1;
+      pen.fillStyle = `rgb(0 0 0 / ${0.2 + slope * 0.18})`;
+      pen.fillRect(x, y, 2, now.height);
     }
   };
   const run = (time) => {
     draw(time);
-    frame = visible && !still.matches && !signal.aborted ? requestAnimationFrame(run) : 0;
+    frame = visible && !signal.aborted ? requestAnimationFrame(run) : 0;
   };
   const restart = () => {
     cancelAnimationFrame(frame);
     if (!signal.aborted) run(performance.now());
   };
-  // Makes a flat flag in the right size first. The waves are cut from it
+  // Makes flat flags in the right size first. The waves are cut from them
   const prepare = () => {
     const sharp = Math.min(2, devicePixelRatio);
-    for (const flag of flags) {
-      const { canvas, picture } = flag;
-      canvas.width = Math.round(canvas.clientWidth * sharp);
-      canvas.height = Math.round(canvas.clientHeight * sharp);
-      if (!canvas.width || !picture.complete || !picture.naturalWidth) continue;
-      flag.flat = Object.assign(document.createElement("canvas"), { width: canvas.width, height: Math.round(canvas.height * 0.9) });
-      flag.flat.getContext("2d").drawImage(picture, 0, 0, flag.flat.width, flag.flat.height);
-    }
+    canvas.width = Math.round(canvas.clientWidth * sharp);
+    canvas.height = Math.round(canvas.clientHeight * sharp);
+    const ready = canvas.width && flagPictures.every((picture) => picture.complete && picture.naturalWidth);
+    flats = !ready ? [] : flagPictures.map((picture) => {
+      const flat = Object.assign(document.createElement("canvas"), { width: canvas.width, height: Math.round(canvas.height * 0.9) });
+      flat.getContext("2d").drawImage(picture, 0, 0, flat.width, flat.height);
+      return flat;
+    });
     restart();
   };
 
   prepare();
   addEventListener("resize", prepare, { signal });
-  still.addEventListener("change", restart, { signal });
-  flags.forEach(({ picture }) => picture.addEventListener("load", prepare, { signal }));
+  flagPictures.forEach((picture) => picture.addEventListener("load", prepare, { signal }));
   // The flags rest while the visitor reads the rest of the page
   const watcher = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     restart();
   });
-  watcher.observe(hero);
+  watcher.observe(canvas);
   signal.addEventListener("abort", () => {
     cancelAnimationFrame(frame);
     watcher.disconnect();
@@ -498,8 +510,7 @@ function drawSite(content, preview) {
     // The long home page: the banner, then every page in the order of the menu
     home: () => `
       <section class="hero"><div class="wrap hero-stage">
-        <canvas class="flag" data-flag="germany" aria-hidden="true"></canvas>
-        <canvas class="flag" data-flag="cambodia" aria-hidden="true"></canvas>
+        <canvas class="flag" aria-hidden="true"></canvas>
         <div class="hero-big" aria-hidden="true">${styled("big", safe(home.big))}</div>
         <h1><small>${styled("small", say(home.noteTitle))}</small> ${styled("title", say(home.text))}</h1>
         <i class="hero-shadow shadow-left"></i>
@@ -509,7 +520,7 @@ function drawSite(content, preview) {
           <a class="button light" href="booking.html">${say("Book Appointment")}</a>
           <a class="button line" href="services.html">${say("See prices")}</a>
         </div>
-        <p class="hero-note"><b>${styled("noteTitle", say(home.small))}</b> ${styled("text", say(home.title))}</p>
+        <p class="hero-note"><b>${styled("noteTitle", say(home.small))}</b> <span>${styled("text", say(home.title))}</span></p>
       </div></section>
 
       <section class="long tone-care" id="dental-care">
@@ -912,7 +923,7 @@ function drawSite(content, preview) {
   }
 
   const hero = document.querySelector(".hero");
-  if (hero) waveFlags(hero, signal);
+  if (hero) waveFlags(hero.querySelector(".flag"), signal);
 
   if (preview) return;
 
