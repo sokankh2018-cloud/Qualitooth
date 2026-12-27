@@ -52,32 +52,68 @@
         <strong class="brand" id="brand"></strong>
         <nav id="menu" aria-label="Admin menu">
           <button data-page="bookings">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 10h16M8 3v4M16 3v4" /></svg>
             Bookings
             <span id="bookingBadge" hidden></span>
           </button>
           <!-- The same order as the menu and the home page of the website -->
-          <button data-page="home">Home banner</button>
+          <button data-page="home">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /></svg>
+            Home banner
+          </button>
           <div class="menu-group">
-            <h2>Dental Care</h2>
-            <button data-page="welcome">Welcome text</button>
-            <button data-page="services">Services and prices</button>
-            <button data-page="packages">Packages</button>
+            <button data-group="care" aria-expanded="false" aria-controls="group-care">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-7-2.5-7 3 0 4 2 4 2.5 8 .3 2.5 2.2 4 2.8 0 .4-3 3-3 3.4 0 .6 4 2.5 2.5 2.8 0 .5-4 2.5-4 2.5-8 0-5.5-5-4.5-7-3z" /></svg>
+              Dental Care
+              <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" /></svg>
+            </button>
+            <div class="group-pages" id="group-care">
+              <div>
+                <button data-page="welcome">Welcome text</button>
+                <button data-page="services">Services and prices</button>
+                <button data-page="packages">Packages</button>
+              </div>
+            </div>
           </div>
           <div class="menu-group">
-            <h2>About Us</h2>
-            <button data-page="team">Doctors and dentists</button>
-            <button data-page="photos">Meet our team</button>
+            <button data-group="about" aria-expanded="false" aria-controls="group-about">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-8 12-8 12 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3 2.8 3 5.5" /></svg>
+              About Us
+              <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" /></svg>
+            </button>
+            <div class="group-pages" id="group-about">
+              <div>
+                <button data-page="team">Doctors and dentists</button>
+                <button data-page="photos">Meet our team</button>
+              </div>
+            </div>
           </div>
           <div class="menu-group">
-            <h2>Contact and booking</h2>
-            <button data-page="contact">Contact details</button>
-            <button data-page="maps">Maps</button>
-            <button data-page="booking">Booking text</button>
+            <button data-group="contact" aria-expanded="false" aria-controls="group-contact">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-5 4v-4H6a2 2 0 0 1-2-2z" /></svg>
+              Contact &amp; booking
+              <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" /></svg>
+            </button>
+            <div class="group-pages" id="group-contact">
+              <div>
+                <button data-page="contact">Contact details</button>
+                <button data-page="maps">Maps</button>
+                <button data-page="booking">Booking text</button>
+              </div>
+            </div>
           </div>
           <div class="menu-group">
-            <h2>Settings</h2>
-            <button data-page="name">Clinic name</button>
-            <button data-page="account">Password</button>
+            <button data-group="settings" aria-expanded="false" aria-controls="group-settings">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h8M18 8h2M4 16h2M12 16h8" /><circle cx="15" cy="8" r="3" /><circle cx="9" cy="16" r="3" /></svg>
+              Settings
+              <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" /></svg>
+            </button>
+            <div class="group-pages" id="group-settings">
+              <div>
+                <button data-page="name">Clinic name</button>
+                <button data-page="account">Password</button>
+              </div>
+            </div>
           </div>
         </nav>
         <div class="aside-bottom">
