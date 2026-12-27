@@ -14,6 +14,75 @@ const tab = () => sessionStorage;
 
 let drawing; // the listeners of the page that is shown now
 
+/* ---------- The flags behind the banner words ----------
+   Each flag is cut into thin strips. The strips go up and down like a wave, with
+   light and shade in the folds, so it looks like cloth in the wind. */
+const flagPictures = Object.fromEntries(
+  ["germany", "cambodia"].map((country) => [country, Object.assign(new Image(), { src: `images/flag-${country}.svg` })]),
+);
+
+function waveFlags(hero, signal) {
+  const flags = [...hero.querySelectorAll(".flag")].map((canvas) => ({ canvas, picture: flagPictures[canvas.dataset.flag] }));
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let visible = true;
+  let frame;
+
+  const draw = (time) => {
+    for (const { canvas, flat } of flags) {
+      if (!flat) continue;
+      const pen = canvas.getContext("2d");
+      const { width, height } = canvas;
+      const room = (height - flat.height) / 2; // empty space above and under the flag, for the waves
+      pen.clearRect(0, 0, width, height);
+      for (let x = 0; x < width; x += 2) {
+        const place = (x / width) * 8 - time / 450;
+        const loose = 0.35 + (0.65 * x) / width; // the left side moves less, as on a flagpole
+        const y = room * (1 + loose * Math.sin(place));
+        const slope = loose * Math.cos(place);
+        pen.drawImage(flat, x, 0, 2, flat.height, x, y, 2, flat.height);
+        pen.fillStyle = `rgb(0 0 0 / ${0.2 + slope * 0.18})`;
+        pen.fillRect(x, y, 2, flat.height);
+      }
+    }
+  };
+  const run = (time) => {
+    draw(time);
+    frame = visible && !still.matches && !signal.aborted ? requestAnimationFrame(run) : 0;
+  };
+  const restart = () => {
+    cancelAnimationFrame(frame);
+    if (!signal.aborted) run(performance.now());
+  };
+  // Makes a flat flag in the right size first. The waves are cut from it
+  const prepare = () => {
+    const sharp = Math.min(2, devicePixelRatio);
+    for (const flag of flags) {
+      const { canvas, picture } = flag;
+      canvas.width = Math.round(canvas.clientWidth * sharp);
+      canvas.height = Math.round(canvas.clientHeight * sharp);
+      if (!canvas.width || !picture.complete || !picture.naturalWidth) continue;
+      flag.flat = Object.assign(document.createElement("canvas"), { width: canvas.width, height: Math.round(canvas.height * 0.9) });
+      flag.flat.getContext("2d").drawImage(picture, 0, 0, flag.flat.width, flag.flat.height);
+    }
+    restart();
+  };
+
+  prepare();
+  addEventListener("resize", prepare, { signal });
+  still.addEventListener("change", restart, { signal });
+  flags.forEach(({ picture }) => picture.addEventListener("load", prepare, { signal }));
+  // The flags rest while the visitor reads the rest of the page
+  const watcher = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    restart();
+  });
+  watcher.observe(hero);
+  signal.addEventListener("abort", () => {
+    cancelAnimationFrame(frame);
+    watcher.disconnect();
+  });
+}
+
 /* Makes the whole page. "preview" is only used inside the admin page. */
 function drawSite(content, preview) {
   drawing?.abort();
@@ -401,6 +470,8 @@ function drawSite(content, preview) {
   /* ---------- The look of the banner text ----------
      The admin page keeps only what was changed: { title: { font: "lora", size: 120 } }.
      Text without a change looks as it does in style.css. */
+  // Words and places: noteTitle and text are at the top left, small and title at the bottom right.
+  // The looks in home.styles belong to the place, so the words can change without changing the design.
   const bannerFonts = new Set();
   const styled = (part, html) => {
     const { font, size, color, strength, bold, italic, underline } = home.styles?.[part] || {};
@@ -427,8 +498,10 @@ function drawSite(content, preview) {
     // The long home page: the banner, then every page in the order of the menu
     home: () => `
       <section class="hero"><div class="wrap hero-stage">
+        <canvas class="flag" data-flag="germany" aria-hidden="true"></canvas>
+        <canvas class="flag" data-flag="cambodia" aria-hidden="true"></canvas>
         <div class="hero-big" aria-hidden="true">${styled("big", safe(home.big))}</div>
-        <h1><small>${styled("small", say(home.small))}</small> ${styled("title", say(home.title))}</h1>
+        <h1><small>${styled("small", say(home.noteTitle))}</small> ${styled("title", say(home.text))}</h1>
         <i class="hero-shadow shadow-left"></i>
         <i class="hero-shadow shadow-right"></i>
         <img class="hero-image" src="${safe(home.image)}" alt="" fetchpriority="high">
@@ -436,7 +509,7 @@ function drawSite(content, preview) {
           <a class="button light" href="booking.html">${say("Book Appointment")}</a>
           <a class="button line" href="services.html">${say("See prices")}</a>
         </div>
-        <p class="hero-note"><b>${styled("noteTitle", say(home.noteTitle))}</b> ${styled("text", say(home.text))}</p>
+        <p class="hero-note"><b>${styled("noteTitle", say(home.small))}</b> ${styled("text", say(home.title))}</p>
       </div></section>
 
       <section class="long tone-care" id="dental-care">
@@ -838,10 +911,12 @@ function drawSite(content, preview) {
     document.fonts.addEventListener("loadingdone", fitBanner, { signal });
   }
 
+  const hero = document.querySelector(".hero");
+  if (hero) waveFlags(hero, signal);
+
   if (preview) return;
 
   // The tooth and the big word follow the mouse a little
-  const hero = document.querySelector(".hero");
   const lean = (x, y) => {
     hero.style.setProperty("--x", x.toFixed(3));
     hero.style.setProperty("--y", y.toFixed(3));

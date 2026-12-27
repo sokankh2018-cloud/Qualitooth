@@ -139,6 +139,12 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .hero h1, .page-top h1 { color: inherit; }
 /* The floating banner: big word, tooth and two soft shadows */
 .hero { background: linear-gradient(103deg, var(--navy) 0, var(--blue) 62%); animation: hero-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* A small German flag behind the words at the top left and a small Cambodian flag behind
+   the words at the bottom right. They move like cloth (see site.js). */
+.flag { opacity: 0.92; pointer-events: none; }
+.flag[data-flag="germany"] { left: -1.4cqw; top: 11.5%; width: 41cqw; aspect-ratio: 1.5; }
+.flag[data-flag="cambodia"] { right: -1.4cqw; bottom: calc(23% - 70px); width: clamp(270px, 25.5cqw, 316px); aspect-ratio: 1.41; }
+.hero h1, .hero-note { text-shadow: 0 1px 5px #0d1a2499; }
 .hero-stage { position: relative; container-type: inline-size; height: clamp(500px, 50vw, 660px); }
 .hero-stage > * { position: absolute; }
 .hero-big { left: 0; right: 0; top: 47%; text-align: center; font-weight: 800; font-size: 16.6cqw; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; color: #ffffff2e; user-select: none; }
@@ -469,6 +475,8 @@ a.social:hover b { text-decoration: underline; text-underline-offset: 4px; }
   .team-photos .phone-3 { grid-column: span 3; aspect-ratio: 5 / 4; order: 1; }
   .team-photos .phone-2 { grid-column: span 2; aspect-ratio: 3 / 4; }
 
+  .flag[data-flag="germany"] { left: -10px; top: 1.5%; width: 74cqw; }
+  .flag[data-flag="cambodia"] { right: -10px; bottom: 93px; width: 72cqw; }
   .hero-stage { height: 600px; }
   .hero h1 { top: 5%; width: 100%; font-size: clamp(20px, 6cqw, 23px); line-height: 1.25; letter-spacing: -0.02em; }
   .hero h1 small { font-size: 15px; }

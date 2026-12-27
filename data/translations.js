@@ -26,14 +26,11 @@ window.TRANSLATIONS = {
   "{name}, home": { km: "{name} ទំព័រដើម", zh: "{name}，首页" },
 
   /* ---------- 2. HOME PAGE ---------- */
-  "Quality care for": { km: "ការថែទាំប្រកបដោយគុណភាពសម្រាប់", zh: "优质护理，呵护" },
-  "Every tooth": { km: "ធ្មេញគ្រប់សន្លឹក", zh: "每一颗牙齿" },
+  "Kids love us;": { km: "ក្មេងៗស្រឡាញ់យើង", zh: "孩子们喜欢我们，" },
+  "Adults trust us!": { km: "មនុស្សពេញវ័យមានទំនុកចិត្តយើង!", zh: "大人们信任我们！" },
   "See prices": { km: "មើលតម្លៃ", zh: "查看价格" },
-  "For the whole family": { km: "សម្រាប់គ្រួសារទាំងមូល", zh: "关爱全家人" },
-  "Dental care for children, adults and families, from a simple check-up to implants, braces and crowns.": {
-    km: "ការថែទាំធ្មេញសម្រាប់កុមារ មនុស្សធំ និងគ្រួសារ ចាប់ពីការពិនិត្យធម្មតា រហូតដល់ការដាំបង្គោលធ្មេញ ពត់ធ្មេញ និងស្រោបធ្មេញ។",
-    zh: "为儿童、成人和家庭提供牙科护理，从简单检查到种植牙、牙齿矫正和牙冠。",
-  },
+  "Qualitooth is the German standard": { km: "Qualitooth គឺជាគ្លីនិកធ្មេញស្តង់ដារអាល្លឺម៉ង់", zh: "Qualitooth 是德国标准。" },
+  "dental clinic in Cambodia.": { km: "នៅក្នុងប្រទេសកម្ពុជា។", zh: "柬埔寨的牙科诊所。" },
   "Welcome to Qualitooth": { km: "សូមស្វាគមន៍មកកាន់ Qualitooth", zh: "欢迎来到 Qualitooth" },
   "Going to the dentist is easier when you know what to expect. Here you can see what we treat, what it costs and who will look after you, before you book.": {
     km: "ការទៅជួបទន្តពេទ្យកាន់តែងាយស្រួល នៅពេលអ្នកដឹងជាមុន។ នៅទីនេះ អ្នកអាចមើលសេវាព្យាបាល តម្លៃ និងអ្នកដែលនឹងថែទាំអ្នក មុនពេលកក់ការណាត់ជួប។",
