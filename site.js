@@ -14,81 +14,162 @@ const tab = () => sessionStorage;
 
 let drawing; // the listeners of the page that is shown now
 
-/* ---------- The flags behind the banner title ----------
-   The two flags take turns in the same place. The flag is cut into thin strips. The
-   strips go up and down like a wave, with light and shade in the folds, so it looks
-   like cloth in the wind. */
-const FIRST_FLAG_SECONDS = 3;
-const FLAG_SECONDS = 5;
-const FLAG_CHANGE_SECONDS = 0.8;
-const flagPictures = ["cambodia", "germany"].map((country) => Object.assign(new Image(), { src: `images/flag-${country}.svg` }));
-let flagStart; // when the first flag was shown
+/* ---------- The two flags behind the tooth ----------
+   Real 3D cloth (WebGL): "cloth" gives the place of every point of the flag at this
+   moment, and the light on it shows the folds. The pictures are images/flag-....svg */
+const flagPictures = Object.fromEntries(
+  ["cambodia", "germany"].map((country) => [country, Object.assign(new Image(), { src: `images/flag-${country}.svg` })]),
+);
 
-function waveFlags(canvas, signal) {
-  const pen = canvas.getContext("2d");
+// The shape of the cloth. at.x goes from the tooth (0) to the loose end (1), at.y from the bottom (0) to the top (1)
+const CLOTH = `
+  precision highp float;
+  uniform float time;
+  // A wave with narrow tops, like folds in silk
+  float sharp(float place) { return 1.7 * exp(1.3 * (sin(place) - 1.0)) - 0.85; }
+  vec3 cloth(vec2 at) {
+    float u = at.x, v = at.y;
+    float loose = 0.35 + 0.65 * smoothstep(0.0, 0.9, u);
+    float bend = 0.9 * sin(v * 3.1 + u * 2.0 - time * 0.5) + 0.35 * sin(v * 7.3 - time * 0.8);
+    float wave = 0.042 * sin(u * 7.0 + v * 1.6 + bend * 0.5 - time * 2.1);
+    float fold = 0.022 * sharp(u * 12.0 - v * 7.0 + bend * 1.3 - time * 2.7 + 1.0);
+    float crease = 0.0075 * sharp(u * 17.0 - v * 19.0 + bend * 2.6 - time * 3.0) * (0.6 + 0.4 * sin(u * 5.0 + v * 4.0 - time));
+    float fine = 0.0028 * sin(u * 30.0 + v * 26.0 + bend * 3.0 - time * 3.4);
+    float z = loose * (wave + fold + crease + fine);
+    float end = u * u * u * u;
+    float start = pow(1.0 - u, 6.0);
+    float x = u + end * (0.030 * sin(v * 5.6 - time * 1.7 + 0.6) + 0.017 * sin(v * 13.0 + time * 1.3) + 0.007 * sin(v * 27.0 - time * 2.0))
+                + start * 0.012 * sin(v * 9.0 + time);
+    float y = (v - 0.5) / 1.5 + 0.55 * z + loose * 0.018 * sin(u * 5.0 - time * 1.5)
+                + end * 0.022 * sin(v * 6.0 + time * 1.6);
+    return vec3(x, y, z);
+  }`;
+const CLOTH_PLACE = `${CLOTH}
+  attribute vec2 spot;
+  uniform vec2 shape; // 1 or -1: the side of the tooth. The width of the canvas divided by its height
+  varying vec2 at;
+  void main() {
+    at = spot;
+    vec3 place = cloth(spot);
+    gl_Position = vec4(shape.x * (place.x * 1.76 - 0.96), place.y * 1.76 * shape.y, 0.0, 1.0);
+  }`;
+const CLOTH_COLOUR = `${CLOTH}
+  uniform vec2 shape;
+  uniform sampler2D picture;
+  varying vec2 at;
+  void main() {
+    vec3 here = cloth(at);
+    vec3 along = cloth(at + vec2(0.004, 0.0)) - here;
+    vec3 up = cloth(at + vec2(0.0, 0.004)) - here;
+    vec3 face = normalize(cross(along, up));
+    face.x *= shape.x;
+    float light = dot(face, normalize(vec3(-0.45, 0.65, 0.8)));
+    float shine = pow(max(dot(face, normalize(vec3(-0.35, 0.45, 0.95))), 0.0), 18.0);
+    vec3 colour = texture2D(picture, vec2(shape.x > 0.0 ? at.x : 1.0 - at.x, 1.0 - at.y)).rgb;
+    colour = (colour * 0.94 + 0.035) * (0.4 + 0.62 * smoothstep(0.1, 0.98, light)) + 0.10 * shine;
+    gl_FragColor = vec4(colour, 1.0);
+  }`;
+
+function waveFlags(canvases, signal) {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  let flats = [];
   let visible = true;
   let frame;
 
-  const draw = (time) => {
-    if (flats.length < flagPictures.length) return;
-    flagStart ??= time;
-    // Which flag is shown now, and how much of the next one is already there
-    const seconds = (time - flagStart) / 1000 + FLAG_SECONDS - FIRST_FLAG_SECONDS;
-    const turn = Math.floor(seconds / FLAG_SECONDS);
-    const change = turn ? Math.min(1, (seconds % FLAG_SECONDS) / FLAG_CHANGE_SECONDS) : 1;
-    const now = flats[turn % 2];
-    const before = flats[(turn + 1) % 2];
+  const flags = canvases.map((canvas) => {
+    const picture = flagPictures[canvas.dataset.flag];
+    const side = canvas.matches(".flag-left") ? -1 : 1;
+    const gl = canvas.getContext("webgl", { antialias: true });
+    let points = 0;
+    let set;
 
-    const { width, height } = canvas;
-    const room = (height - now.height) / 2; // empty space above and under the flag, for the waves
-    const wind = still.matches ? 0 : time / 450;
-    pen.clearRect(0, 0, width, height);
-    for (let x = 0; x < width; x += 2) {
-      const place = (x / width) * 8 - wind;
-      const loose = 0.35 + (0.65 * x) / width; // the left side moves less, as on a flagpole
-      const y = room * (1 + loose * Math.sin(place));
-      const slope = loose * Math.cos(place);
-      if (change < 1) pen.drawImage(before, x, 0, 2, now.height, x, y, 2, now.height);
-      pen.globalAlpha = change;
-      pen.drawImage(now, x, 0, 2, now.height, x, y, 2, now.height);
-      pen.globalAlpha = 1;
-      pen.fillStyle = `rgb(0 0 0 / ${0.2 + slope * 0.18})`;
-      pen.fillRect(x, y, 2, now.height);
-    }
-  };
+    const build = () => {
+      points = 0;
+      if (!gl || !picture.naturalWidth || gl.isContextLost()) return;
+      const program = gl.createProgram();
+      [[gl.VERTEX_SHADER, CLOTH_PLACE], [gl.FRAGMENT_SHADER, CLOTH_COLOUR]].forEach(([kind, code]) => {
+        const shader = gl.createShader(kind);
+        gl.shaderSource(shader, code);
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+      });
+      gl.linkProgram(program);
+      gl.useProgram(program);
+      set = Object.fromEntries(["time", "shape"].map((name) => [name, gl.getUniformLocation(program, name)]));
+
+      // A net of 90 x 60 small squares, each made of two triangles
+      const net = [];
+      for (let x = 0; x < 90; x++)
+        for (let y = 0; y < 60; y++)
+          [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]].forEach(([a, b]) => net.push((x + a) / 90, (y + b) / 60));
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(net), gl.STATIC_DRAW);
+      const spot = gl.getAttribLocation(program, "spot");
+      gl.enableVertexAttribArray(spot);
+      gl.vertexAttribPointer(spot, 2, gl.FLOAT, false, 0, 0);
+
+      const flat = Object.assign(document.createElement("canvas"), { width: 2048, height: 1024 });
+      flat.getContext("2d").drawImage(picture, 0, 0, flat.width, flat.height);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, flat);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      points = net.length / 2;
+    };
+
+    const size = () => {
+      const sharp = Math.min(2, devicePixelRatio);
+      canvas.width = Math.round(canvas.clientWidth * sharp);
+      canvas.height = Math.round(canvas.clientHeight * sharp);
+      if (gl || !picture.naturalWidth) return;
+      // A browser without 3D shows the flag flat
+      const { width, height } = canvas;
+      canvas.getContext("2d").drawImage(picture, width * 0.06, height * 0.1, width * 0.88, height * 0.8);
+    };
+
+    const draw = (seconds) => {
+      if (!points) return;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(set.shape, side, canvas.width / canvas.height);
+      gl.uniform1f(set.time, seconds + (side > 0 ? 7 : 0)); // the two flags do not move the same
+      gl.drawArrays(gl.TRIANGLES, 0, points);
+    };
+
+    const start = () => {
+      build();
+      size();
+      restart();
+    };
+    picture.addEventListener("load", start, { signal });
+    canvas.addEventListener("webglcontextlost", (event) => event.preventDefault(), { signal });
+    canvas.addEventListener("webglcontextrestored", start, { signal });
+    signal.addEventListener("abort", () => gl?.getExtension("WEBGL_lose_context")?.loseContext());
+    build();
+    size();
+    return { size, draw };
+  });
+
   const run = (time) => {
-    draw(time);
-    frame = visible && !signal.aborted ? requestAnimationFrame(run) : 0;
+    flags.forEach((flag) => flag.draw(still.matches ? 2 : time / 1000));
+    frame = visible && !still.matches && !signal.aborted ? requestAnimationFrame(run) : 0;
   };
-  const restart = () => {
+  function restart() {
     cancelAnimationFrame(frame);
     if (!signal.aborted) run(performance.now());
-  };
-  // Makes flat flags in the right size first. The waves are cut from them
-  const prepare = () => {
-    const sharp = Math.min(2, devicePixelRatio);
-    canvas.width = Math.round(canvas.clientWidth * sharp);
-    canvas.height = Math.round(canvas.clientHeight * sharp);
-    const ready = canvas.width && flagPictures.every((picture) => picture.complete && picture.naturalWidth);
-    flats = !ready ? [] : flagPictures.map((picture) => {
-      const flat = Object.assign(document.createElement("canvas"), { width: canvas.width, height: Math.round(canvas.height * 0.9) });
-      flat.getContext("2d").drawImage(picture, 0, 0, flat.width, flat.height);
-      return flat;
-    });
+  }
+  restart();
+  still.addEventListener("change", restart, { signal });
+  addEventListener("resize", () => {
+    flags.forEach((flag) => flag.size());
     restart();
-  };
-
-  prepare();
-  addEventListener("resize", prepare, { signal });
-  flagPictures.forEach((picture) => picture.addEventListener("load", prepare, { signal }));
+  }, { signal });
   // The flags rest while the visitor reads the rest of the page
   const watcher = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     restart();
   });
-  watcher.observe(canvas);
+  watcher.observe(canvases[0]);
   signal.addEventListener("abort", () => {
     cancelAnimationFrame(frame);
     watcher.disconnect();
@@ -612,7 +693,8 @@ function drawSite(content, preview) {
     // The long home page: the banner, then every page in the order of the menu
     home: () => `
       <section class="hero"><div class="wrap hero-stage">
-        <canvas class="flag" aria-hidden="true"></canvas>
+        <canvas class="flag flag-left" data-flag="cambodia" aria-hidden="true"></canvas>
+        <canvas class="flag flag-right" data-flag="germany" aria-hidden="true"></canvas>
         <div class="hero-big" aria-hidden="true">${styled("big", safe(home.big))}</div>
         <h1><small>${styled("small", say(home.noteTitle))}</small> ${styled("title", say(home.text))}</h1>
         <i class="hero-shadow shadow-left"></i>
@@ -954,8 +1036,7 @@ function drawSite(content, preview) {
         `${both("Age")}: ${both(age.label)} (${age.years})`,
         `${both("For")}: ${both(chosen ? chosen.name : data.service)}`,
         branch && `${both("Branch")}: ${both(branch.name)}`,
-        `${both("Day")}: ${data.date}`,
-        `${both("Time")}: ${clockTime(data.time)}`,
+        `${both("Day")}: ${data.date.split("-").reverse().join("/")}, ${clockTime(data.time)}`,
         data.note.trim() && `${both("Note")}: ${data.note.trim()}`,
       ].filter(Boolean).join("\n");
 
@@ -974,10 +1055,14 @@ function drawSite(content, preview) {
           const number = bookingNumber(saved);
           const date = saved.sentDay.split("-").reverse().join("/");
           // The private link to our bot. Only a link to Telegram is shown
-          const receipt = /^https:\/\/t\.me\/\w+\?start=\w+$/.test(saved.telegram)
+          const [, bot, code] = /^https:\/\/t\.me\/(\w+)\?start=(\w+)$/.exec(saved.telegram) || [];
+          if (code) memory.set(local, "qualitoothTelegram", JSON.stringify([code, ...telegramKeys()].slice(0, 10)));
+          // receipt.html inside Telegram sends the receipt to new and old patients. Until it is on in BotFather: the Start button.
+          // Telegram knows this patient already: the receipt is in the chat
+          const chat = saved.telegramSent ? `https://t.me/${bot}` : saved.telegramApp ? `https://t.me/${bot}?startapp=${code}-${lang}` : saved.telegram;
+          const receipt = bot
             ? `<div class="get-receipt">
-                <a class="button" target="_blank" rel="noopener" href="${saved.telegram}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11.500l5.500 2L18 7.500l-7 7.500 6.500 4.500Z"/><path d="M8.500 13.500 10 19l2.500-3"/></svg>${say("Get receipt on Telegram")}</a>
-                <p>${say("Press Start in Telegram. You get your receipt there, and a message when the clinic confirms or cancels.")}</p>
+                <a class="button" target="_blank" rel="noopener" href="${chat}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11.500l5.500 2L18 7.500l-7 7.500 6.500 4.500Z"/><path d="M8.500 13.500 10 19l2.500-3"/></svg>${say("Get receipt")}</a>
               </div>`
             : "";
           const trial = trialMode ? "<p><b>Trial:</b> this request is saved only in this browser. Open admin/index.html to see it.</p>" : "";
@@ -1046,7 +1131,7 @@ function drawSite(content, preview) {
     const fitBanner = () => {
       const phone = matchMedia("(max-width: 700px)").matches;
       shrink(big);
-      shrink(title, () => bottom(title) > buttons.offsetTop);
+      shrink(title, () => bottom(title) > (phone ? picture : buttons).offsetTop);
       shrink(note, () => (phone ? note.offsetTop < bottom(picture) : bottom(note) > stage.clientHeight));
     };
     fitBanner();
@@ -1056,7 +1141,7 @@ function drawSite(content, preview) {
   }
 
   const hero = document.querySelector(".hero");
-  if (hero) waveFlags(hero.querySelector(".flag"), signal);
+  if (hero) waveFlags([...hero.querySelectorAll(".flag")], signal);
 
   // The About Us text has the same lines on every screen
   keepLines([...document.querySelectorAll(page === "about" ? ".page-top p" : ".tone-about .intro:first-child p")], signal);
@@ -1332,6 +1417,10 @@ function timePicker(field, button, popup) {
 const bookingNumber = ({ id, dayNumber }) => (dayNumber ? `#QT${String(dayNumber).padStart(2, "0")}` : `#${id}`);
 const clinicToday = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Phnom_Penh" }); // 2026-12-31
 
+// The secret words of the bookings from this browser, so a returning patient gets the receipt without pressing Start
+const telegramKeys = () => {
+  try { return JSON.parse(memory.get(local, "qualitoothTelegram")) || []; } catch { return []; }
+};
 let lastBooking = {}; // the same request sent again keeps its key, so it is saved only once
 async function sendBooking(booking) {
   const text = JSON.stringify(booking);
@@ -1343,13 +1432,13 @@ async function sendBooking(booking) {
     let answer;
     if (trialMode) answer = saveTrialBooking(booking);
     else {
-      const response = await askDatabase("rpc/place_booking", { booking, booking_key: lastBooking.key }, 15000);
+      const response = await askDatabase("rpc/place_booking", { booking: { ...booking, telegramKeys: telegramKeys() }, booking_key: lastBooking.key }, 15000);
       answer = await response.json();
       if (!response.ok) return { problem: answer.message || "database" };
     }
     if (!answer?.number) return { problem: answer?.problem || "database" };
     lastBooking = {};
-    return { saved: { id: answer.number, dayNumber: answer.dayNumber, sentDay: answer.sentDay || clinicToday(), telegram: answer.telegram } };
+    return { saved: { id: answer.number, dayNumber: answer.dayNumber, sentDay: answer.sentDay || clinicToday(), telegram: answer.telegram, telegramSent: answer.telegramSent === true, telegramApp: answer.telegramApp === true } };
   } catch {
     return { problem: "database" };
   }

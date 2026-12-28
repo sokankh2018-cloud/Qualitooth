@@ -288,11 +288,7 @@ window.TRANSLATIONS = {
     km: "សូមអរគុណ។ យើងនឹងទាក់ទងអ្នកដើម្បីបញ្ជាក់ម៉ោង។",
     zh: "谢谢您。我们会联系您确认时间。",
   },
-  "Get receipt on Telegram": { km: "ទទួលបង្កាន់ដៃតាម Telegram", zh: "在 Telegram 上获取回执" },
-  "Press Start in Telegram. You get your receipt there, and a message when the clinic confirms or cancels.": {
-    km: "ចុច Start ក្នុង Telegram។ អ្នកនឹងទទួលបានបង្កាន់ដៃនៅទីនោះ និងសារពេលគ្លីនិកបញ្ជាក់ ឬបោះបង់ការកក់។",
-    zh: "在 Telegram 中点击 Start，您会收到回执。诊所确认或取消时，您也会收到消息。",
-  },
+  "Get receipt": { km: "ទទួលបង្កាន់ដៃ", zh: "获取回执" },
   "Sent on {date}": { km: "ផ្ញើនៅថ្ងៃទី {date}", zh: "提交日期：{date}" },
   "Your request number: {number}": { km: "លេខសំណើរបស់អ្នក៖ {number}", zh: "您的申请编号：{number}" },
   "Your request was not sent": { km: "សំណើរបស់អ្នកមិនបានផ្ញើទេ", zh: "您的预约申请没有发送" },

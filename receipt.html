@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Booking receipt | Qualitooth Dental Clinic</title>
+    <link rel="icon" href="images/Logo/tooth.svg" type="image/svg+xml" />
+    <style>
+      body {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 18px;
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #f3efe8;
+        color: #425e74;
+        font: 18px/1.5 system-ui, "Noto Sans Khmer", sans-serif;
+        text-align: center;
+      }
+      img {
+        width: 84px;
+        height: 84px;
+      }
+      p {
+        max-width: 320px;
+        margin: 0;
+      }
+      a {
+        padding: 13px 28px;
+        border-radius: 99px;
+        background: #425e74;
+        color: white;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="data/supabase.js"></script>
+  </head>
+  <!-- Telegram opens this page from the button "Get receipt" after a booking. It asks the database
+       to send the receipt, and then shows the chat with the bot. -->
+  <body>
+    <img src="images/Logo/tooth.svg" alt="Qualitooth Dental Clinic" />
+    <p id="words" role="status"></p>
+    <a id="button" href="booking.html" hidden></a>
+    <script>
+      const WORDS = {
+        en: {
+          sending: "Sending your receipt...",
+          sent: "Your receipt is in the chat with our bot.",
+          open: "Open the chat",
+          allow: "Please allow our bot to write to you, so it can send your receipt.",
+          again: "Send my receipt",
+          failed: "The receipt was not sent. Please try again.",
+          none: "To get a receipt, book an appointment and press Get receipt.",
+          book: "Book Appointment",
+        },
+        km: {
+          sending: "កំពុងផ្ញើបង្កាន់ដៃ...",
+          sent: "បង្កាន់ដៃរបស់អ្នកនៅក្នុងការជជែកជាមួយបូតរបស់យើង។",
+          open: "បើកការជជែក",
+          allow: "សូមអនុញ្ញាតឱ្យបូតរបស់យើងផ្ញើសារទៅអ្នក ដើម្បីផ្ញើបង្កាន់ដៃ។",
+          again: "ផ្ញើបង្កាន់ដៃ",
+          failed: "បង្កាន់ដៃមិនបានផ្ញើទេ។ សូមព្យាយាមម្តងទៀត។",
+          none: "ដើម្បីទទួលបង្កាន់ដៃ សូមកក់ការណាត់ជួប រួចចុច ទទួលបង្កាន់ដៃ។",
+          book: "កក់ការណាត់ជួប",
+        },
+        zh: {
+          sending: "正在发送回执...",
+          sent: "回执已发送到您与机器人的聊天中。",
+          open: "打开聊天",
+          allow: "请允许我们的机器人给您发消息，以便发送回执。",
+          again: "发送回执",
+          failed: "回执没有发送。请重试。",
+          none: "如需回执，请先预约，然后点击“获取回执”。",
+          book: "预约就诊",
+        },
+      };
+      const app = window.Telegram?.WebApp;
+      const { start_param: code = "", user } = app?.initDataUnsafe || {};
+      const lang = [code.split("-")[1], user?.language_code?.slice(0, 2)].find((item) => WORDS[item]) || "en";
+      const words = WORDS[lang];
+      const button = document.getElementById("button");
+      document.documentElement.lang = lang;
+
+      function show(text, label, action) {
+        document.getElementById("words").textContent = words[text];
+        button.hidden = !label;
+        button.textContent = label ? words[label] : "";
+        button.onclick = action
+          ? (event) => {
+              event.preventDefault();
+              action();
+            }
+          : null;
+      }
+
+      async function send() {
+        show("sending");
+        try {
+          const { url, key } = window.SUPABASE;
+          const response = await fetch(`${url}/rest/v1/rpc/telegram_receipt`, {
+            method: "POST",
+            headers: { apikey: key, "Content-Type": "application/json" },
+            body: JSON.stringify({ init_data: app.initData }),
+            signal: AbortSignal.timeout(15000),
+          });
+          if (!response.ok || (await response.json()) !== "sent") throw new Error("not sent");
+        } catch {
+          return show("failed", "again", send);
+        }
+        // Closing the page shows the chat, with the receipt in it
+        show("sent", "open", () => app.close());
+        setTimeout(() => app.close(), 1500);
+      }
+
+      // A bot may only write to a person who allowed it. Telegram asks a new patient one time
+      function start() {
+        if (user.allows_write_to_pm || !app.isVersionAtLeast("6.9")) return send();
+        show("allow", "again", start);
+        app.requestWriteAccess((allowed) => allowed && send());
+      }
+
+      app?.ready();
+      if (user && code) start();
+      else show("none", "book");
+    </script>
+  </body>
+</html>
