@@ -433,6 +433,11 @@ dialog pre { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wra
   .ages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+.get-receipt { display: grid; gap: 10px; margin-top: 18px; padding: 18px; border-radius: 20px; background: color-mix(in srgb, var(--blue) 12%, white); }
+.get-receipt p { margin: 0; font-size: 15px; text-align: center; }
+.get-receipt .button { gap: 10px; }
+.get-receipt svg { flex: none; width: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
 /* a narrow form, for example on a tablet: one field in each row */
 @container (max-width: 480px) {
   .form-part { grid-template-columns: minmax(0, 1fr); }

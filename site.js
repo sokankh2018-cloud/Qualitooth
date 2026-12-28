@@ -926,7 +926,7 @@ function drawSite(content, preview) {
         sendButton.disabled = true;
         sendButton.textContent = t("Sending...");
         const { saved, problem } = await sendBooking({
-          name: data.name.trim(), phone: data.phone.trim(), service: data.service,
+          name: data.name.trim(), phone: data.phone.trim(), service: data.service, serviceText: t(chosen ? chosen.name : data.service),
           day: data.date, time: data.time.slice(0, 5), note: data.note.trim(), language: lang, age: data.age,
         });
         sendButton.disabled = false;
@@ -934,9 +934,16 @@ function drawSite(content, preview) {
         if (saved) {
           const number = bookingNumber(saved);
           const date = saved.sentDay.split("-").reverse().join("/");
+          // The private link to our bot. Only a link to Telegram is shown
+          const receipt = /^https:\/\/t\.me\/\w+\?start=\w+$/.test(saved.telegram)
+            ? `<div class="get-receipt">
+                <a class="button" target="_blank" rel="noopener" href="${saved.telegram}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11.500l5.500 2L18 7.500l-7 7.500 6.500 4.500Z"/><path d="M8.500 13.500 10 19l2.500-3"/></svg>${say("Get receipt on Telegram")}</a>
+                <p>${say("Press Start in Telegram. You get your receipt there, and a message when the clinic confirms or cancels.")}</p>
+              </div>`
+            : "";
           const trial = trialMode ? "<p><b>Trial:</b> this request is saved only in this browser. Open admin/index.html to see it.</p>" : "";
           showPopup(say("Request sent"), say("Thank you. We will contact you to confirm the time."),
-            `<p><b>${say("Your request number: {number}", { number })}</b><br>${say("Sent on {date}", { date })}</p>${trial}<pre>${number}, ${t("Sent on {date}").replace("{date}", date)}\n${safe(message)}</pre>`);
+            `<p><b>${say("Your request number: {number}", { number })}</b><br>${say("Sent on {date}", { date })}</p>${receipt}${trial}<pre>${number}, ${t("Sent on {date}").replace("{date}", date)}\n${safe(message)}</pre>`);
           form.reset();
           return;
         }
@@ -1145,7 +1152,7 @@ async function sendBooking(booking) {
     }
     if (!answer?.number) return { problem: answer?.problem || "database" };
     lastBooking = {};
-    return { saved: { id: answer.number, dayNumber: answer.dayNumber, sentDay: answer.sentDay || clinicToday() } };
+    return { saved: { id: answer.number, dayNumber: answer.dayNumber, sentDay: answer.sentDay || clinicToday(), telegram: answer.telegram } };
   } catch {
     return { problem: "database" };
   }
