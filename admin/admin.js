@@ -840,7 +840,7 @@ const EDITORS = {
       ${languageField("draft.name", "Name")}
       ${languageField("draft.address", "Address", { max: 300, long: true })}
       <label class="full">Phone <input data-field="draft.phone" maxlength="60" value="${safe(draft.phone)}" placeholder="Phone number of this branch">
-        <span class="hint">The website shows it at Maps. Patients get it on Telegram when you confirm their booking.</span>
+        <span class="hint">The website shows it at Maps. Patients get it on Telegram when you confirm their booking. For two numbers, write "/" between them. When this is empty, the first number of this branch is used.</span>
       </label>
       <label class="full">${draft.map ? "New Google map" : "Google map"}
         <textarea data-field="draft.paste" maxlength="5000" spellcheck="false" placeholder="&lt;iframe src=&quot;https://www.google.com/maps/embed?pb=...">${safe(draft.paste || "")}</textarea>

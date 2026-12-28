@@ -478,11 +478,14 @@ function drawSite(content, preview) {
   };
 
   // One map for each branch, next to each other. Without branches: one map of the address.
+  // Two numbers with "/" between them get a link each
+  const phoneLinks = (phone) => phone ? `<span class="branch-phone">${
+    phone.split("/").map((number) => `<a href="tel:${digits(number)}">${safe(number.trim())}</a>`).join(" / ")}</span>` : "";
   const branchHtml = (h, branch) => `
           <div class="branch">
             <${h}>${say(branch.name)}</${h}>
             ${branchMap(branch)}
-            <div class="map-foot"><p><b>${say("Address")}</b><br>${say(branch.address) || soon}${branch.phone ? `<br><a href="tel:${digits(branch.phone)}">${safe(branch.phone)}</a>` : ""}</p>
+            <div class="map-foot"><p><b>${say("Address")}</b><br>${say(branch.address) || soon}${phoneLinks(branch.phone)}</p>
               <a class="button" target="_blank" rel="noopener" href="${safe(directions(branch))}">${say("Get directions")}</a>
             </div>
           </div>`;
