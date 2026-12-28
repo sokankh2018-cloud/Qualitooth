@@ -399,7 +399,7 @@ dialog pre { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wra
 .choice-list [aria-pressed="true"] i { background: var(--navy); border-color: var(--navy); }
 
 /* ---------- Booking form ---------- */
-#bookingForm { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: clamp(22px, 3.4vw, 38px); background: var(--white); border: 1px solid var(--line); box-shadow: 0 24px 54px #18263324; }
+#bookingForm { container-type: inline-size; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: clamp(22px, 3.4vw, 38px); background: var(--white); border: 1px solid var(--line); box-shadow: 0 24px 54px #18263324; }
 .form-part { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
 .form-part + .form-part { padding-top: 26px; border-top: 1px solid var(--line); }
 #bookingForm .form-title { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font-size: 20px; }
@@ -431,6 +431,11 @@ dialog pre { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wra
 @media (max-width: 600px) {
   .form-part { grid-template-columns: minmax(0, 1fr); }
   .ages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* a narrow form, for example on a tablet: one field in each row */
+@container (max-width: 480px) {
+  .form-part { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Footer ---------- */

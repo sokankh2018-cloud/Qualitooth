@@ -656,6 +656,25 @@ dialog > div {
   gap: 18px;
 }
 
+.reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reasons button {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--light);
+  font-size: 14px;
+  text-align: left;
+}
+
+.reasons button:hover {
+  border-color: #9a9aa2;
+}
+
 #questionPopup {
   width: min(430px, 100% - 28px);
 }

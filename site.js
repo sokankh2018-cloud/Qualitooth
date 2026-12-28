@@ -507,8 +507,8 @@ function drawSite(content, preview) {
         <form id="bookingForm" class="card">
           <div class="form-part">
             ${formTitle(1, "Your details")}
-            <label>${say("Your name")}${withIcon('<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>', '<input name="name" required maxlength="100" autocomplete="name">')}</label>
-            <label>${say("Phone number")}${withIcon('<path d="M6.500 3.500h3l1.500 4-2 1.500a12 12 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2 2A16 16 0 0 1 4.500 5.500a2 2 0 0 1 2-2Z"/>', '<input name="phone" type="tel" required maxlength="40" autocomplete="tel">')}</label>
+            <label>${say("Your name")}${withIcon('<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>', `<input name="name" required maxlength="100" autocomplete="name" placeholder="${say("Full Name")}">`)}</label>
+            <label>${say("Telegram Number")}${withIcon('<path d="M21 4 3 11.500l5.500 2L18 7.500l-7 7.500 6.500 4.500Z"/><path d="M8.500 13.500 10 19l2.500-3"/>', `<input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="${say("Telegram Number")}">`)}</label>
           </div>
           <div class="form-part" role="radiogroup" aria-label="${say("Age of the patient")}">
             ${formTitle(2, "Age of the patient")}
@@ -913,7 +913,7 @@ function drawSite(content, preview) {
       const message = [
         `${both("Appointment request")}: ${en(name)}`,
         `${both("Name")}: ${data.name.trim()}`,
-        `${both("Phone")}: ${data.phone.trim()}`,
+        `${both("Telegram Number")}: ${data.phone.trim()}`,
         `${both("Age")}: ${both(age.label)} (${age.years})`,
         `${both("For")}: ${both(chosen ? chosen.name : data.service)}`,
         `${both("Day")}: ${data.date}`,
@@ -941,7 +941,7 @@ function drawSite(content, preview) {
           return;
         }
         // The visitor can repair these
-        const repair = { phone: "Please check your phone number.", day: "Please choose another day." }[problem];
+        const repair = { phone: "Please check your Telegram number.", day: "Please choose another day." }[problem];
         if (repair) return showPopup(say("Your request was not sent"), say(repair), "");
         failed = problem;
       }

@@ -168,6 +168,8 @@ async function result(question) {
   if (error.code === "invalid_credentials") throw new Error("Wrong email or password.");
   if (error.code === "PGRST202" || error.code === "PGRST205" || error.code === "42P01")
     throw new Error("The database is not ready. Run setup.sql in the Supabase SQL Editor.");
+  if (error.code === "PGRST204" || error.code === "42703")
+    throw new Error("The database needs an update first. Run the newest SQL file in the Supabase SQL Editor.");
   if (error.code === "42501") throw new Error("This account is not allowed to do that.");
   throw new Error(error.message);
 }
@@ -235,8 +237,9 @@ const databaseServer = {
     if (error) throw error;
     return { newBookings: count };
   },
-  async bookingStatus({ id, status }) {
-    const rows = await result(database.from("bookings").update({ status }).eq("id", id).select("id"));
+  async bookingStatus({ id, status, reason }) {
+    const change = status === "cancelled" ? { status, cancel_reason: reason } : { status };
+    const rows = await result(database.from("bookings").update(change).eq("id", id).select("id"));
     if (!rows.length) throw new Error("This booking was not found.");
     return this.bookingCount();
   },
@@ -338,9 +341,12 @@ const trialServer = {
   async bookingCount() {
     return { newBookings: this.newBookings(this.read()) };
   },
-  async bookingStatus({ id, status }) {
+  async bookingStatus({ id, status, reason }) {
     const all = this.read();
-    all.find((booking) => booking.id === id).status = status;
+    Object.assign(
+      all.find((booking) => booking.id === id),
+      status === "cancelled" ? { status, cancelReason: reason } : { status },
+    );
     this.write(all);
     return this.bookingCount();
   },
@@ -1340,6 +1346,8 @@ document.addEventListener("click", async (event) => {
   if (data.bookingPeriod) chooseBookingPeriod(data.bookingPeriod);
   if (data.bookingStep) stepBookingPeriod(Number(data.bookingStep));
   if (data.bookingOpen) setBookingPeriod(data.bookingOpen);
+  if (data.bookingConfirm) setBookingStatus(Number(data.bookingConfirm), "confirmed");
+  if (data.bookingCancel) setBookingStatus(Number(data.bookingCancel), "cancelled");
   if (data.bookingDone) setBookingStatus(Number(data.bookingDone), "done");
   if (data.bookingDelete) deleteBooking(Number(data.bookingDelete));
   if ("bookingRefresh" in data) loadBookings();
@@ -1450,6 +1458,23 @@ function checkPicture(bitmap, done, size) {
 const BOOKING_STATUS = { new: "New", confirmed: "Confirmed", done: "Done", cancelled: "Cancelled" };
 const SPOKEN = { en: "English", km: "Khmer", zh: "Chinese" };
 const AGES = { kid: "Kid (0–12)", teen: "Teenager (13–19)", adult: "Adult (20–64)", senior: "Senior (65+)" }; // the same as in site.js
+// Ready reasons when a booking is cancelled. The patient gets the words in their own language
+const CANCEL_REASONS = [
+  {
+    en: "The dentist is not available at this time.",
+    km: "ទន្តបណ្ឌិតមិនទំនេរនៅម៉ោងនេះទេ។",
+    zh: "牙医在该时间没有空。",
+  },
+  { en: "This time is fully booked.", km: "ម៉ោងនេះមានអ្នកកក់ពេញហើយ។", zh: "该时段预约已满。" },
+  { en: "The clinic is closed on this day.", km: "គ្លីនិកបិទនៅថ្ងៃដែលអ្នកបានកក់។", zh: "诊所当天休息。" },
+  { en: "You asked us to cancel.", km: "អ្នកបានស្នើសុំបោះបង់ការកក់។", zh: "应您的要求取消。" },
+];
+// What staff see about the patient on Telegram. Empty when the database has no bot
+const TELEGRAM = {
+  yes: "Connected: the patient gets your messages",
+  no: "Not connected: please call or write to the patient yourself",
+  failed: "The last message did not arrive: please call the patient",
+};
 let bookings = [];
 let moreBookings = false;
 let bookingFilter = "";
@@ -1628,7 +1653,7 @@ function bookingHtml(booking, open) {
     <details class="order" data-booking="${booking.id}" ${open ? "open" : ""}>
       <summary>
         <b class="order-number">${bookingNumber(booking)}<small>Sent ${dayName(sentDay(booking))}</small></b>
-        <span class="order-name">${safe(booking.name)}<small>${age ? `${age} · ` : ""}${safe(booking.service)}</small></span>
+        <span class="order-name">${safe(booking.name)}<small>${age ? `${age} · ` : ""}${safe(booking.service)}${booking.telegram === "yes" ? " · Telegram ✓" : ""}</small></span>
         <b class="visit"><small>Visit</small>${safe(day)}, ${safe(booking.time)}</b>
         <span class="order-status ${booking.status}">${BOOKING_STATUS[booking.status]}</span>
       </summary>
@@ -1639,12 +1664,16 @@ function bookingHtml(booking, open) {
           <dt>For</dt><dd>${safe(booking.service)}</dd>
           <dt>Visit</dt><dd>${safe(day)}, ${safe(booking.time)}</dd>
           ${booking.note ? `<dt>Note</dt><dd>${safe(booking.note)}</dd>` : ""}
+          ${booking.status === "cancelled" && booking.cancelReason ? `<dt>Reason</dt><dd>${safe(booking.cancelReason)}</dd>` : ""}
+          ${TELEGRAM[booking.telegram] ? `<dt>Telegram</dt><dd>${TELEGRAM[booking.telegram]}</dd>` : ""}
           <dt>Language</dt><dd>${SPOKEN[booking.language] || ""}</dd>
           <dt>Sent</dt><dd>${sent}</dd>
         </dl>
         <div class="line">
           <label>Status <select data-booking-status="${booking.id}">${status}</select></label>
-          ${booking.status === "done" ? "" : `<button class="button main" data-booking-done="${booking.id}">Mark as done</button>`}
+          ${booking.status === "new" ? `<button class="button main" data-booking-confirm="${booking.id}">Confirm</button>` : ""}
+          ${["new", "confirmed"].includes(booking.status) ? `<button class="button" data-booking-cancel="${booking.id}">Cancel booking</button>` : ""}
+          ${["done", "cancelled", "new"].includes(booking.status) ? "" : `<button class="button main" data-booking-done="${booking.id}">Mark as done</button>`}
           <button class="button danger" data-booking-delete="${booking.id}">Delete booking</button>
         </div>
       </div>
@@ -1670,18 +1699,60 @@ get("page").addEventListener("change", (event) => {
   if (event.target.id === "bookingDay" && /^[1-9]/.test(event.target.value)) setBookingPeriod(event.target.value);
 });
 
+// Asks for the reason of a cancelled booking. Gives null when the staff changes their mind
+function askReason(booking) {
+  const popup = get("questionPopup");
+  const told =
+    booking.telegram === "yes"
+      ? "The patient gets this reason on Telegram."
+      : "This patient is not connected on Telegram. Please call or write to them yourself.";
+  popup.innerHTML = `
+    <form method="dialog">
+      <h2>Cancel ${safe(bookingName(booking).replace("B", "b"))}?</h2>
+      <p>${told} Their language is ${SPOKEN[booking.language] || "English"}.</p>
+      <div class="reasons">${CANCEL_REASONS.map((reason, index) => `<button type="button" data-reason="${index}">${safe(reason.en)}</button>`).join("")}</div>
+      <label>Reason <textarea id="cancelReason" required maxlength="300" rows="3" placeholder="Choose above or write the reason"></textarea></label>
+      <div class="popup-buttons">
+        <button class="button" value="no" formnovalidate>Back</button>
+        <button class="button main" value="yes">Cancel booking</button>
+      </div>
+    </form>`;
+  const field = get("cancelReason");
+  field.oninput = () => field.setCustomValidity(field.value.trim() ? "" : "Please write the reason.");
+  popup.querySelector(".reasons").onclick = (event) => {
+    const reason = CANCEL_REASONS[event.target.dataset.reason];
+    if (!reason) return;
+    field.value = reason[booking.language] || reason.en;
+    field.oninput();
+  };
+  popup.returnValue = "";
+  popup.showModal();
+  return new Promise((done) => {
+    popup.onclose = () => done(popup.returnValue === "yes" ? field.value.trim() : null);
+  });
+}
+
 async function setBookingStatus(id, status) {
+  const chosen = bookings.find((item) => item.id === id);
+  let reason;
+  if (status === "cancelled" && chosen) {
+    reason = await askReason(chosen);
+    if (reason === null) return showBookings();
+  }
   try {
-    const answer = await server("bookingStatus", { id, status });
+    const answer = await server("bookingStatus", { id, status, reason });
     const booking = bookings.find((item) => item.id === id);
     const { statuses } = bookingCounts;
     if (booking) {
       statuses[booking.status]--;
       statuses[status] = (statuses[status] || 0) + 1;
       booking.status = status;
+      if (reason) booking.cancelReason = reason;
     }
     showBadge(answer.newBookings);
-    showMessage(`${booking ? bookingName(booking) : "Booking"}: ${BOOKING_STATUS[status]}`);
+    const told = booking?.telegram === "yes" && ["confirmed", "cancelled"].includes(status);
+    const news = told ? ". The patient gets a message on Telegram" : "";
+    showMessage(`${booking ? bookingName(booking) : "Booking"}: ${BOOKING_STATUS[status]}${news}`);
   } catch (problem) {
     showMessage(problem.message, true);
   }
