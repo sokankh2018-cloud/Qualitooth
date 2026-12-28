@@ -372,6 +372,23 @@ dialog pre { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wra
 .choice .chevron { position: absolute; right: 18px; top: calc(50% - 7px); width: 14px; height: 14px; color: var(--navy); pointer-events: none; }
 .choice button:hover ~ select { border-color: var(--blue); }
 
+/* The time picker: three wheels, like on an iPhone. 44px is also in site.js (ROW) */
+#timePopup { position: absolute; margin: 0; width: min(380px, 100% - 24px); padding: 20px; overflow: visible; outline: none; border-radius: 38px; background: #707173; color: var(--white); box-shadow: 0 18px 50px #18263359; }
+#timePopup::backdrop { background: transparent; }
+#timePopup::after { content: ""; position: absolute; top: 100%; left: calc(var(--arrow) - 16px); border: solid transparent; border-width: 14px 16px 0; border-top-color: #707173; }
+#timePopup.under::after { top: auto; bottom: 100%; border-width: 0 16px 14px; border-bottom-color: #707173; }
+.wheels { position: relative; display: flex; justify-content: center; gap: 10px; }
+.wheels::before { content: ""; position: absolute; inset: 98px -8px auto; height: 44px; border-radius: 22px; background: #ffffff33; }
+.wheel { position: relative; width: 76px; height: 240px; padding-block: 98px; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; touch-action: pan-y; border-radius: 22px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.wheel::-webkit-scrollbar { display: none; }
+.wheel li { height: 44px; scroll-snap-align: center; }
+.wheel span { display: grid; place-items: center; height: 44px; font-size: 25px; font-variant-numeric: tabular-nums; }
+#timePopup :focus-visible { outline: 2px solid var(--white); outline-offset: -2px; }
+.time-buttons { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.time-buttons button { min-height: 52px; padding: 0 20px; border: 1px solid #ffffff59; border-radius: 26px; background: #ffffff1a; color: inherit; font-size: 18px; }
+.time-buttons .time-done { display: grid; place-items: center; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; background: #2f7bf0; }
+.time-done svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
 #choicePopup { width: min(520px, 100% - 32px); max-height: min(720px, 86vh); max-height: min(720px, 86dvh); padding: 0; overflow: hidden; }
 #choicePopup[open] { display: flex; flex-direction: column; }
 .choice-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 16px 18px 24px; background: linear-gradient(103deg, var(--navy), var(--blue)); }

@@ -530,7 +530,7 @@ function drawSite(content, preview) {
                 ${chevron}
               </span></label>
             <label>${say("Day")}${withIcon('<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', '<input name="date" type="date" required>')}</label>
-            <label>${say("Time")}${withIcon('<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', '<input name="time" type="time" required>')}</label>
+            <label><span id="timeLabel">${say("Time")}</span>${withIcon('<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', `<span class="choice"><button type="button" aria-haspopup="dialog" aria-labelledby="timeLabel timeField"></button><select id="timeField" name="time" required tabindex="-1" aria-hidden="true"><option value="">${say("Please choose")}</option>${list(TIMES, (time) => `<option value="${time}">${clockTime(time)}</option>`)}</select>${chevron}</span>`)}</label>
             <label class="full">${say("Anything we should know? (optional)")}<textarea name="note" maxlength="500"></textarea></label>
           </div>
           <div class="form-end">
@@ -558,6 +558,15 @@ function drawSite(content, preview) {
             ${choicesHtml("Service", list(services, (s) => choiceHtml({ ...s, text: s.short })))}
             ${choicesHtml("Package", list(allPackages, (p) => choiceHtml(p, shortName(p))))}
             <ul class="not-sure">${choiceHtml({ name: "I am not sure" })}</ul>
+          </div>
+        </dialog>
+        <dialog id="timePopup" tabindex="-1" aria-label="${say("Time")}">
+          <div class="wheels">
+            ${list(WHEELS, ([label, values]) => `<ul class="wheel" role="listbox" tabindex="0" aria-label="${say(label)}">${list(values, (value) => `<li role="option"><span>${value}</span></li>`)}</ul>`)}
+          </div>
+          <div class="time-buttons">
+            <button type="button" data-reset>${say("Reset")}</button>
+            <button type="button" class="time-done" aria-label="${say("Done")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 5L19 6.500"/></svg></button>
           </div>
         </dialog>
         <dialog id="sendPopup" aria-labelledby="sendTitle"></dialog>`;
@@ -864,7 +873,7 @@ function drawSite(content, preview) {
      request with WhatsApp, Telegram or email from the contact details. */
   const form = document.getElementById("bookingForm");
   if (form) {
-    const { service, date } = form.elements;
+    const { service, date, time } = form.elements;
     const wanted = new URLSearchParams(location.search).get("for");
     if ([...service.options].some((option) => option.value === wanted)) service.value = wanted;
     // "What do you need?" opens our own list
@@ -887,6 +896,8 @@ function drawSite(content, preview) {
         setTimeout(() => choicePopup.close(), 160); // time to see the check mark
       } else if (event.target === choicePopup || event.target.closest(".popup-close")) choicePopup.close();
     };
+
+    timePicker(time, time.parentElement.querySelector("button"), document.getElementById("timePopup"));
 
     const now = new Date();
     date.min = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
@@ -917,7 +928,7 @@ function drawSite(content, preview) {
         `${both("Age")}: ${both(age.label)} (${age.years})`,
         `${both("For")}: ${both(chosen ? chosen.name : data.service)}`,
         `${both("Day")}: ${data.date}`,
-        `${both("Time")}: ${data.time}`,
+        `${both("Time")}: ${clockTime(data.time)}`,
         data.note.trim() && `${both("Note")}: ${data.note.trim()}`,
       ].filter(Boolean).join("\n");
 
@@ -927,7 +938,7 @@ function drawSite(content, preview) {
         sendButton.textContent = t("Sending...");
         const { saved, problem } = await sendBooking({
           name: data.name.trim(), phone: data.phone.trim(), service: data.service, serviceText: t(chosen ? chosen.name : data.service),
-          day: data.date, time: data.time.slice(0, 5), note: data.note.trim(), language: lang, age: data.age,
+          day: data.date, time: data.time, note: data.note.trim(), language: lang, age: data.age, ageYears: age.years,
         });
         sendButton.disabled = false;
         sendButton.innerHTML = sendLabel;
@@ -1123,11 +1134,165 @@ function askDatabase(path, data, wait) {
 
 // The same groups are in admin/admin.js, setup.sql and telegram-alerts.sql
 const AGES = [
-  { key: "kid", label: "Kid", years: "0–12", icon: '<circle cx="24" cy="26" r="15"/><path d="M24 11c-3-5 4-8 5-4"/><path d="M18.500 24v.1M29.500 24v.1" stroke-width="3.500"/><path d="M18 30c2.500 5 9.500 5 12 0Z"/>' },
-  { key: "teen", label: "Teenager", years: "13–19", icon: '<path d="M10 23C9 5 39 5 38 23"/><path d="M10 22c7 0 12-2 15-6 3 4 7 6 13 6"/><path d="M10 22v4a14 14 0 0 0 28 0v-4"/><path d="M18.500 27v.1M29.500 27v.1" stroke-width="3.500"/><path d="M19.500 33c2.500 2.500 6.500 2.500 9 0"/>' },
-  { key: "adult", label: "Adult", years: "20–64", icon: '<circle cx="24" cy="16" r="9.500"/><path d="M14.500 15c5 0 9-2 11-5 2 3 4.500 4.500 8 5"/><path d="M20.500 19.500c2 2 5 2 7 0"/><path d="M7 43c0-9 6-13 12-13l5 5 5-5c6 0 12 4 12 13"/><path d="m24 35-2 8h4Z"/>' },
-  { key: "senior", label: "Senior", years: "65+", icon: '<circle cx="24" cy="25" r="15"/><path d="M9.500 21c-4-3-1-9 3-8M38.500 21c4-3 1-9-3-8"/><circle cx="18" cy="24" r="4.500"/><circle cx="30" cy="24" r="4.500"/><path d="M22.500 24h3M19 33.500c3 2.500 7 2.500 10 0"/><path d="M18 14.500c4-1.500 8-1.500 12 0"/>' },
+  { key: "kid", label: "Baby & Kids", years: "0–12", icon: '<circle cx="24" cy="26" r="15"/><path d="M24 11c-3-5 4-8 5-4"/><path d="M18.500 24v.1M29.500 24v.1" stroke-width="3.500"/><path d="M18 30c2.500 5 9.500 5 12 0Z"/>' },
+  { key: "teen", label: "Teenager", years: "13–17", icon: '<path d="M10 23C9 5 39 5 38 23"/><path d="M10 22c7 0 12-2 15-6 3 4 7 6 13 6"/><path d="M10 22v4a14 14 0 0 0 28 0v-4"/><path d="M18.500 27v.1M29.500 27v.1" stroke-width="3.500"/><path d="M19.500 33c2.500 2.500 6.500 2.500 9 0"/>' },
+  { key: "adult", label: "Adult", years: "18–49", icon: '<circle cx="24" cy="16" r="9.500"/><path d="M14.500 15c5 0 9-2 11-5 2 3 4.500 4.500 8 5"/><path d="M20.500 19.500c2 2 5 2 7 0"/><path d="M7 43c0-9 6-13 12-13l5 5 5-5c6 0 12 4 12 13"/><path d="m24 35-2 8h4Z"/>' },
+  { key: "senior", label: "Senior", years: "50+", icon: '<circle cx="24" cy="25" r="15"/><path d="M9.500 21c-4-3-1-9 3-8M38.500 21c4-3 1-9-3-8"/><circle cx="18" cy="24" r="4.500"/><circle cx="30" cy="24" r="4.500"/><path d="M22.500 24h3M19 33.500c3 2.500 7 2.500 10 0"/><path d="M18 14.500c4-1.500 8-1.500 12 0"/>' },
 ];
+
+/* ---------- Booking times ----------
+   Patients can choose 8:00 AM to 6:00 PM, every 15 minutes. The clinic works from 8 AM to 7 PM. */
+const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+const MINUTES = ["00", "15", "30", "45"];
+const LAST_TIME = "18:00";
+const timeOf = (hourRow, minuteRow) => `${String(HOURS[hourRow]).padStart(2, "0")}:${MINUTES[minuteRow]}`;
+const TIMES = HOURS.flatMap((_, hour) => MINUTES.map((_, minute) => timeOf(hour, minute))).filter((time) => time <= LAST_TIME);
+// "14:15" is shown as 2:15 PM. The same in admin/admin.js
+const clockTime = (time) => {
+  const [hour, minute] = time.split(":");
+  return `${hour % 12 || 12}:${minute} ${hour < 12 ? "AM" : "PM"}`;
+};
+
+/* The time picker looks like the one of an iPhone, on every phone and computer. It has three
+   wheels, and shows only the times above. An hour is always AM or always PM (8 to 11 is AM, 12 to 6
+   is PM), so the AM/PM wheel turns with the hour. */
+const WHEELS = [["Hour", HOURS.map((hour) => hour % 12 || 12)], ["Minutes", MINUTES], ["AM or PM", ["AM", "PM"]]];
+function timePicker(field, button, popup) {
+  const ROW = 44; // the height of one row, the same as in style.css
+  const FIRST_PM = HOURS.indexOf(12);
+  const wheels = [...popup.querySelectorAll(".wheel")].map((list) => ({ list, rows: [...list.children], timer: 0, byHand: false, held: false }));
+  const [hours, minutes, halves] = wheels;
+  let chosen = [0, 0, 0]; // the row of each wheel
+
+  // Rows far from the middle turn away, like on a real wheel
+  const paint = ({ list, rows }) => rows.forEach((row, index) => {
+    const angle = Math.max(-1.5, Math.min(1.5, (index - list.scrollTop / ROW) * 0.35));
+    const middle = Math.abs(angle) < 0.17;
+    row.firstChild.style.transform = `translateY(${(Math.sin(angle) / 0.35) * ROW - (index * ROW - list.scrollTop)}px) scaleY(${Math.cos(angle)})`;
+    row.firstChild.style.opacity = middle ? 1 : Math.max(0, 0.62 - Math.abs(angle) * 0.36) * (row.ariaDisabled === "true" ? 0.4 : 1);
+  });
+  const show = (smooth) => {
+    wheels.forEach((wheel, number) => {
+      wheel.rows.forEach((row, index) => {
+        row.ariaSelected = String(index === chosen[number]);
+        if (wheel === minutes) row.ariaDisabled = String(!TIMES.includes(timeOf(chosen[0], index)));
+      });
+      if (Math.abs(wheel.list.scrollTop - chosen[number] * ROW) > 1)
+        wheel.list.scrollTo({ top: chosen[number] * ROW, behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+      paint(wheel);
+    });
+  };
+  const save = () => {
+    field.value = timeOf(chosen[0], chosen[1]);
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  const choose = (wheel, row) => {
+    let [hour, minute] = chosen;
+    if (wheel === hours) hour = row;
+    if (wheel === minutes) minute = row;
+    if (wheel === halves && row !== chosen[2]) hour = row ? FIRST_PM : 0;
+    if (!TIMES.includes(timeOf(hour, minute))) minute = 0; // 6:15 PM becomes 6:00 PM
+    chosen = [hour, minute, hour < FIRST_PM ? 0 : 1];
+    save();
+    show(true);
+  };
+  // The wheel stopped: take the row in the middle
+  const stop = (wheel) => {
+    clearTimeout(wheel.timer);
+    if (!wheel.byHand || wheel.held) return;
+    wheel.byHand = false;
+    choose(wheel, Math.max(0, Math.min(wheel.rows.length - 1, Math.round(wheel.list.scrollTop / ROW))));
+  };
+
+  wheels.forEach((wheel, number) => {
+    const { list, rows } = wheel;
+    let lastTurn = 0;
+    const turn = (step) => {
+      const row = chosen[number] + step;
+      if (rows[row]) choose(wheel, row);
+    };
+    const stopSoon = () => {
+      clearTimeout(wheel.timer);
+      wheel.timer = setTimeout(stop, 130, wheel);
+    };
+    list.addEventListener("scroll", () => {
+      paint(wheel);
+      stopSoon();
+    });
+    // While a finger holds the wheel, it does not turn by itself
+    list.addEventListener("touchstart", () => { wheel.byHand = wheel.held = true; }, { passive: true });
+    ["touchend", "touchcancel"].forEach((end) => list.addEventListener(end, () => {
+      wheel.held = false;
+      stopSoon();
+    }));
+    list.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      if (Math.abs(event.deltaY) < 4 || event.timeStamp - lastTurn < 90) return;
+      lastTurn = event.timeStamp;
+      turn(Math.sign(event.deltaY));
+    }, { passive: false });
+    list.addEventListener("click", (event) => {
+      const row = rows.indexOf(event.target.closest("li"));
+      wheel.byHand = false;
+      if (row >= 0) choose(wheel, row);
+    });
+    list.addEventListener("keydown", (event) => {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      if (event.key === "Enter") popup.close();
+      if (!step) return;
+      event.preventDefault();
+      turn(step);
+    });
+  });
+
+  button.onclick = () => {
+    const [hour, minute] = (field.value || TIMES[0]).split(":");
+    chosen = [HOURS.indexOf(Number(hour)), MINUTES.indexOf(minute), hour < 12 ? 0 : 1];
+    // Opened where the patient looks, or Android moves the page to the top
+    const place = scrollY;
+    popup.style.top = `${place}px`;
+    popup.showModal();
+    scrollTo({ top: place, behavior: "instant" });
+    // Above the field, or under it when there is no space
+    let box = button.getBoundingClientRect();
+    const space = popup.offsetHeight + 22;
+    const above = box.top > space + 68 || box.top > innerHeight - box.bottom;
+    // A low screen, for example inside Telegram: move the page a little, so the field stays visible
+    const missing = space - (above ? box.top : innerHeight - box.bottom);
+    if (missing > 0 && innerHeight > space + box.height) {
+      scrollBy({ top: above ? -missing : missing, behavior: "instant" });
+      box = button.getBoundingClientRect();
+    }
+    const left = Math.max(12, Math.min(box.left + (box.width - popup.offsetWidth) / 2, document.documentElement.clientWidth - popup.offsetWidth - 12));
+    popup.classList.toggle("under", !above);
+    popup.style.left = `${left + scrollX}px`;
+    popup.style.top = `${scrollY + (above ? Math.max(8, box.top - popup.offsetHeight - 14) : box.bottom + 14)}px`;
+    popup.style.setProperty("--arrow", `${box.left + box.width / 2 - left}px`);
+    show(false);
+    popup.focus({ preventScroll: true }); // not on a wheel: Safari would draw a frame around it
+  };
+  popup.querySelector("[data-reset]").onclick = () => {
+    wheels.forEach((wheel) => { wheel.byHand = false; });
+    chosen = [0, 0, 0];
+    show(true);
+    field.value = "";
+  };
+  popup.querySelector(".time-done").onclick = () => {
+    wheels.forEach(stop); // also a wheel that still turns
+    save();
+    popup.close();
+  };
+  popup.addEventListener("click", (event) => {
+    if (event.target !== popup) return;
+    const box = popup.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) {
+      wheels.forEach(stop);
+      popup.close();
+    }
+  });
+  // A closed wheel has no position, so nothing is read from it
+  popup.addEventListener("close", () => wheels.forEach((wheel) => { wheel.byHand = wheel.held = false; }));
+}
 
 /* ---------- Send a booking ---------- */
 // The numbers start again at #QT01 each day (Cambodia time), so the day is always next to the number.

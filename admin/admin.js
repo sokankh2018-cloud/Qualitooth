@@ -1457,7 +1457,14 @@ function checkPicture(bitmap, done, size) {
    ===================================================== */
 const BOOKING_STATUS = { new: "New", confirmed: "Confirmed", done: "Done", cancelled: "Cancelled" };
 const SPOKEN = { en: "English", km: "Khmer", zh: "Chinese" };
-const AGES = { kid: "Kid (0–12)", teen: "Teenager (13–19)", adult: "Adult (20–64)", senior: "Senior (65+)" }; // the same as in site.js
+const AGES = { kid: "Baby & Kids", teen: "Teenager", adult: "Adult", senior: "Senior" }; // the same as in site.js
+// Bookings from before the groups changed keep the years the patient saw
+const OLD_YEARS = { kid: "0–12", teen: "13–19", adult: "20–64", senior: "65+" };
+// "14:15" is shown as 2:15 PM. The same in site.js
+const clockTime = (time) => {
+  const [hour, minute] = time.split(":");
+  return `${hour % 12 || 12}:${minute} ${hour < 12 ? "AM" : "PM"}`;
+};
 // Ready reasons when a booking is cancelled. The patient gets the words in their own language
 const CANCEL_REASONS = [
   {
@@ -1645,7 +1652,7 @@ const callNumber = (phone) =>
 function bookingHtml(booking, open) {
   const sent = new Date(booking.created).toLocaleString("en-GB", { ...CLINIC_TIME, dateStyle: "medium", timeStyle: "short" });
   const day = dayName(booking.day, WEEKDAY);
-  const age = AGES[booking.age]; // older bookings have no age
+  const age = AGES[booking.age] && safe(`${AGES[booking.age]} (${booking.ageYears || OLD_YEARS[booking.age]})`); // older bookings have no age
   const status = Object.entries(BOOKING_STATUS)
     .map(([key, name]) => `<option value="${key}" ${key === booking.status ? "selected" : ""}>${name}</option>`)
     .join("");
@@ -1654,7 +1661,7 @@ function bookingHtml(booking, open) {
       <summary>
         <b class="order-number">${bookingNumber(booking)}<small>Sent ${dayName(sentDay(booking))}</small></b>
         <span class="order-name">${safe(booking.name)}<small>${age ? `${age} · ` : ""}${safe(booking.service)}${booking.telegram === "yes" ? " · Telegram ✓" : ""}</small></span>
-        <b class="visit"><small>Visit</small>${safe(day)}, ${safe(booking.time)}</b>
+        <b class="visit"><small>Visit</small>${safe(day)}, ${safe(clockTime(booking.time))}</b>
         <span class="order-status ${booking.status}">${BOOKING_STATUS[booking.status]}</span>
       </summary>
       <div class="order-details">
@@ -1662,7 +1669,7 @@ function bookingHtml(booking, open) {
           <dt>Phone</dt><dd><a href="tel:${callNumber(booking.phone)}">${safe(booking.phone)}</a></dd>
           ${age ? `<dt>Age</dt><dd>${age}</dd>` : ""}
           <dt>For</dt><dd>${safe(booking.service)}</dd>
-          <dt>Visit</dt><dd>${safe(day)}, ${safe(booking.time)}</dd>
+          <dt>Visit</dt><dd>${safe(day)}, ${safe(clockTime(booking.time))}</dd>
           ${booking.note ? `<dt>Note</dt><dd>${safe(booking.note)}</dd>` : ""}
           ${booking.status === "cancelled" && booking.cancelReason ? `<dt>Reason</dt><dd>${safe(booking.cancelReason)}</dd>` : ""}
           ${TELEGRAM[booking.telegram] ? `<dt>Telegram</dt><dd>${TELEGRAM[booking.telegram]}</dd>` : ""}
@@ -1790,6 +1797,7 @@ function addExampleBooking() {
       note: "This is only an example.",
       language: "en",
       age: "adult",
+      ageYears: "18–49",
     },
   ]);
   loadBookings();
