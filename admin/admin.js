@@ -1449,6 +1449,7 @@ function checkPicture(bitmap, done, size) {
    ===================================================== */
 const BOOKING_STATUS = { new: "New", confirmed: "Confirmed", done: "Done", cancelled: "Cancelled" };
 const SPOKEN = { en: "English", km: "Khmer", zh: "Chinese" };
+const AGES = { kid: "Kid (0–12)", teen: "Teenager (13–19)", adult: "Adult (20–64)", senior: "Senior (65+)" }; // the same as in site.js
 let bookings = [];
 let moreBookings = false;
 let bookingFilter = "";
@@ -1619,6 +1620,7 @@ const callNumber = (phone) =>
 function bookingHtml(booking, open) {
   const sent = new Date(booking.created).toLocaleString("en-GB", { ...CLINIC_TIME, dateStyle: "medium", timeStyle: "short" });
   const day = dayName(booking.day, WEEKDAY);
+  const age = AGES[booking.age]; // older bookings have no age
   const status = Object.entries(BOOKING_STATUS)
     .map(([key, name]) => `<option value="${key}" ${key === booking.status ? "selected" : ""}>${name}</option>`)
     .join("");
@@ -1626,13 +1628,14 @@ function bookingHtml(booking, open) {
     <details class="order" data-booking="${booking.id}" ${open ? "open" : ""}>
       <summary>
         <b class="order-number">${bookingNumber(booking)}<small>Sent ${dayName(sentDay(booking))}</small></b>
-        <span class="order-name">${safe(booking.name)}<small>${safe(booking.service)}</small></span>
+        <span class="order-name">${safe(booking.name)}<small>${age ? `${age} · ` : ""}${safe(booking.service)}</small></span>
         <b class="visit"><small>Visit</small>${safe(day)}, ${safe(booking.time)}</b>
         <span class="order-status ${booking.status}">${BOOKING_STATUS[booking.status]}</span>
       </summary>
       <div class="order-details">
         <dl>
           <dt>Phone</dt><dd><a href="tel:${callNumber(booking.phone)}">${safe(booking.phone)}</a></dd>
+          ${age ? `<dt>Age</dt><dd>${age}</dd>` : ""}
           <dt>For</dt><dd>${safe(booking.service)}</dd>
           <dt>Visit</dt><dd>${safe(day)}, ${safe(booking.time)}</dd>
           ${booking.note ? `<dt>Note</dt><dd>${safe(booking.note)}</dd>` : ""}
@@ -1715,6 +1718,7 @@ function addExampleBooking() {
       time: "09:00",
       note: "This is only an example.",
       language: "en",
+      age: "adult",
     },
   ]);
   loadBookings();

@@ -398,6 +398,41 @@ dialog pre { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wra
 .choice-list [aria-pressed="true"] { background: color-mix(in srgb, var(--blue) 16%, white); border-color: var(--blue); }
 .choice-list [aria-pressed="true"] i { background: var(--navy); border-color: var(--navy); }
 
+/* ---------- Booking form ---------- */
+#bookingForm { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: clamp(22px, 3.4vw, 38px); background: var(--white); border: 1px solid var(--line); box-shadow: 0 24px 54px #18263324; }
+.form-part { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+.form-part + .form-part { padding-top: 26px; border-top: 1px solid var(--line); }
+#bookingForm .form-title { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font-size: 20px; }
+.form-title i { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--navy), var(--blue)); color: var(--white); font-size: 15px; font-style: normal; letter-spacing: 0; }
+#bookingForm :is(input:not([type="radio"]), select, textarea) { min-height: 56px; border-color: color-mix(in srgb, var(--blue) 32%, white); border-width: 1.5px; background: color-mix(in srgb, var(--blue) 9%, white); }
+#bookingForm :is(input:not([type="radio"]), select, textarea):focus { border-color: var(--blue); background: var(--white); }
+.with-icon { position: relative; display: block; }
+#bookingForm .with-icon :is(input, select) { position: relative; padding-left: 48px; }
+.field-icon { position: absolute; left: 16px; top: calc(50% - 11px); z-index: 1; width: 22px; height: 22px; fill: none; stroke: var(--blue); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+/* a click anywhere on the day or the time opens the calendar or the clock */
+#bookingForm ::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.ages { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.age { position: relative; justify-items: center; gap: 2px; padding: 16px 6px 14px; border: 2px solid transparent; border-radius: 20px; background: color-mix(in srgb, var(--blue) 9%, white); font-size: 15px; line-height: 1.3; text-align: center; cursor: pointer; transition: background 0.2s, border-color 0.2s, box-shadow 0.2s; }
+/* the real field covers the box, so the keyboard and the browser's messages work */
+.age input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.age svg { width: 52px; height: 52px; margin-bottom: 6px; fill: none; stroke: var(--navy); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.age small { color: var(--grey); font-size: 14px; font-weight: 400; }
+.age:hover { border-color: color-mix(in srgb, var(--blue) 45%, white); }
+.age:has(:checked) { border-color: var(--navy); background: var(--white); box-shadow: 0 10px 24px #18263326; }
+.age:has(:focus-visible) { outline: 3px solid var(--navy); outline-offset: 3px; }
+.age i { position: absolute; top: 8px; right: 8px; display: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); }
+.age i::after { content: ""; width: 5px; height: 9px; margin-top: -2px; border: solid var(--white); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.age:has(:checked) i { display: grid; }
+#bookingForm textarea { min-height: 96px; }
+.form-end { display: grid; gap: 12px; }
+.form-end .button { gap: 10px; width: 100%; min-height: 58px; font-size: 18px; }
+.form-end .button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.form-end p { font-size: 15px; text-align: center; }
+@media (max-width: 600px) {
+  .form-part { grid-template-columns: minmax(0, 1fr); }
+  .ages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* ---------- Footer ---------- */
 footer { border-top: 1px solid var(--line); }
 .foot { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 28px 64px; padding-block: 44px; }

@@ -493,26 +493,50 @@ function drawSite(content, preview) {
           ${place ? `<a class="button" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}">${say("Get directions")}</a>` : ""}
         </div>`;
 
-  const sendLabel = say(canSendBookings ? "Send request" : "Continue");
+  const sendLabel = canSendBookings
+    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z"/></svg>${say("Send request")}`
+    : say("Continue");
+  const withIcon = (path, field) =>
+    `<span class="with-icon"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>${field}</span>`;
+  const formTitle = (number, title) => `<h3 class="form-title"><i aria-hidden="true">${number}</i>${say(title)}</h3>`;
+  const ageHtml = ({ key, label, years, icon }) => `
+              <label class="age"><input type="radio" name="age" value="${key}" required>
+                <i></i><svg viewBox="0 0 48 48" aria-hidden="true">${icon}</svg>
+                <span>${say(label)}</span><small>${say("{years} years", { years })}</small></label>`;
   const formHtml = `
         <form id="bookingForm" class="card">
-          <label>${say("Your name")}<input name="name" required maxlength="100" autocomplete="name"></label>
-          <label>${say("Phone number")}<input name="phone" type="tel" required maxlength="40" autocomplete="tel"></label>
-          <label class="full"><span id="choiceLabel">${say("What do you need?")}</span>
-            <span class="choice">
-              <button type="button" aria-haspopup="dialog" aria-labelledby="choiceLabel choiceField"></button>
-              <select id="choiceField" name="service" required tabindex="-1" aria-hidden="true">
-                <option value="">${say("Please choose")}</option>
-                <optgroup label="${say("Service")}">${list(services, (s) => `<option value="${safe(en(s.name))}">${say(s.name)}</option>`)}</optgroup>
-                <optgroup label="${say("Package")}">${list(allPackages, (p) => `<option value="${safe(en(p.name))}">${say(p.name)}</option>`)}</optgroup>
-                <option value="I am not sure">${say("I am not sure")}</option>
-              </select>
-              ${chevron}
-            </span></label>
-          <label>${say("Day")}<input name="date" type="date" required></label>
-          <label>${say("Time")}<input name="time" type="time" required></label>
-          <label class="full">${say("Anything we should know? (optional)")}<textarea name="note" maxlength="500"></textarea></label>
-          <button class="button full">${sendLabel}</button>
+          <div class="form-part">
+            ${formTitle(1, "Your details")}
+            <label>${say("Your name")}${withIcon('<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>', '<input name="name" required maxlength="100" autocomplete="name">')}</label>
+            <label>${say("Phone number")}${withIcon('<path d="M6.500 3.500h3l1.500 4-2 1.500a12 12 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2 2A16 16 0 0 1 4.500 5.500a2 2 0 0 1 2-2Z"/>', '<input name="phone" type="tel" required maxlength="40" autocomplete="tel">')}</label>
+          </div>
+          <div class="form-part" role="radiogroup" aria-label="${say("Age of the patient")}">
+            ${formTitle(2, "Age of the patient")}
+            <div class="ages">${list(AGES, ageHtml)}
+            </div>
+          </div>
+          <div class="form-part">
+            ${formTitle(3, "Your visit")}
+            <label class="full"><span id="choiceLabel">${say("What do you need?")}</span>
+              <span class="choice with-icon">
+                <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500c1.800 0 2.500 1 4 1s2.200-1 4-1c2.800 0 4.500 2.200 4.500 5 0 4-1.700 5-2.200 8.500-.3 2-.8 3.500-2.100 3.500-2.200 0-1.200-6-4.200-6s-2 6-4.200 6c-1.300 0-1.800-1.500-2.100-3.500C5.200 13.500 3.500 12.500 3.500 8.500c0-2.800 1.700-5 4.500-5Z"/></svg>
+                <button type="button" aria-haspopup="dialog" aria-labelledby="choiceLabel choiceField"></button>
+                <select id="choiceField" name="service" required tabindex="-1" aria-hidden="true">
+                  <option value="">${say("Please choose")}</option>
+                  <optgroup label="${say("Service")}">${list(services, (s) => `<option value="${safe(en(s.name))}">${say(s.name)}</option>`)}</optgroup>
+                  <optgroup label="${say("Package")}">${list(allPackages, (p) => `<option value="${safe(en(p.name))}">${say(p.name)}</option>`)}</optgroup>
+                  <option value="I am not sure">${say("I am not sure")}</option>
+                </select>
+                ${chevron}
+              </span></label>
+            <label>${say("Day")}${withIcon('<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', '<input name="date" type="date" required>')}</label>
+            <label>${say("Time")}${withIcon('<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', '<input name="time" type="time" required>')}</label>
+            <label class="full">${say("Anything we should know? (optional)")}<textarea name="note" maxlength="500"></textarea></label>
+          </div>
+          <div class="form-end">
+            <button class="button">${sendLabel}</button>
+            <p>${say("We will contact you to confirm the time.")}</p>
+          </div>
         </form>`;
 
   /* The list of "What do you need?" in the colors of the website. The phone's own list is grey and
@@ -885,10 +909,12 @@ function drawSite(content, preview) {
       if (preview || sendButton.disabled) return;
       const data = Object.fromEntries(new FormData(form));
       const chosen = [...services, ...allPackages].find((item) => en(item.name) === data.service);
+      const age = AGES.find((group) => group.key === data.age);
       const message = [
         `${both("Appointment request")}: ${en(name)}`,
         `${both("Name")}: ${data.name.trim()}`,
         `${both("Phone")}: ${data.phone.trim()}`,
+        `${both("Age")}: ${both(age.label)} (${age.years})`,
         `${both("For")}: ${both(chosen ? chosen.name : data.service)}`,
         `${both("Day")}: ${data.date}`,
         `${both("Time")}: ${data.time}`,
@@ -901,7 +927,7 @@ function drawSite(content, preview) {
         sendButton.textContent = t("Sending...");
         const { saved, problem } = await sendBooking({
           name: data.name.trim(), phone: data.phone.trim(), service: data.service,
-          day: data.date, time: data.time.slice(0, 5), note: data.note.trim(), language: lang,
+          day: data.date, time: data.time.slice(0, 5), note: data.note.trim(), language: lang, age: data.age,
         });
         sendButton.disabled = false;
         sendButton.innerHTML = sendLabel;
@@ -1087,6 +1113,14 @@ function askDatabase(path, data, wait) {
     signal: AbortSignal.timeout(wait),
   });
 }
+
+// The same groups are in admin/admin.js, setup.sql and telegram-alerts.sql
+const AGES = [
+  { key: "kid", label: "Kid", years: "0–12", icon: '<circle cx="24" cy="26" r="15"/><path d="M24 11c-3-5 4-8 5-4"/><path d="M18.500 24v.1M29.500 24v.1" stroke-width="3.500"/><path d="M18 30c2.500 5 9.500 5 12 0Z"/>' },
+  { key: "teen", label: "Teenager", years: "13–19", icon: '<path d="M10 23C9 5 39 5 38 23"/><path d="M10 22c7 0 12-2 15-6 3 4 7 6 13 6"/><path d="M10 22v4a14 14 0 0 0 28 0v-4"/><path d="M18.500 27v.1M29.500 27v.1" stroke-width="3.500"/><path d="M19.500 33c2.500 2.500 6.500 2.500 9 0"/>' },
+  { key: "adult", label: "Adult", years: "20–64", icon: '<circle cx="24" cy="16" r="9.500"/><path d="M14.500 15c5 0 9-2 11-5 2 3 4.500 4.500 8 5"/><path d="M20.500 19.500c2 2 5 2 7 0"/><path d="M7 43c0-9 6-13 12-13l5 5 5-5c6 0 12 4 12 13"/><path d="m24 35-2 8h4Z"/>' },
+  { key: "senior", label: "Senior", years: "65+", icon: '<circle cx="24" cy="25" r="15"/><path d="M9.500 21c-4-3-1-9 3-8M38.500 21c4-3 1-9-3-8"/><circle cx="18" cy="24" r="4.500"/><circle cx="30" cy="24" r="4.500"/><path d="M22.500 24h3M19 33.500c3 2.500 7 2.500 10 0"/><path d="M18 14.500c4-1.500 8-1.500 12 0"/>' },
+];
 
 /* ---------- Send a booking ---------- */
 // The numbers start again at #QT01 each day (Cambodia time), so the day is always next to the number.
