@@ -306,6 +306,11 @@ window.TRANSLATIONS = {
   "Appointment request": { km: "សំណើណាត់ជួប", zh: "预约申请" },
   "Name": { km: "ឈ្មោះ", zh: "姓名" },
   "For": { km: "សម្រាប់", zh: "项目" },
+  "Branch": { km: "សាខា", zh: "诊所" },
+  "Choose service": { km: "ជ្រើសរើសសេវា", zh: "选择服务" },
+  "Choose branch": { km: "ជ្រើសរើសសាខា", zh: "选择诊所" },
+  "Choose day": { km: "ជ្រើសរើសថ្ងៃ", zh: "选择日期" },
+  "Which branch?": { km: "សាខាមួយណា?", zh: "您想去哪家诊所？" },
   "Note": { km: "កំណត់ចំណាំ", zh: "备注" },
 };
 

@@ -482,7 +482,7 @@ function drawSite(content, preview) {
           <div class="branch">
             <${h}>${say(branch.name)}</${h}>
             ${branchMap(branch)}
-            <div class="map-foot"><p><b>${say("Address")}</b><br>${say(branch.address) || soon}</p>
+            <div class="map-foot"><p><b>${say("Address")}</b><br>${say(branch.address) || soon}${branch.phone ? `<br><a href="tel:${digits(branch.phone)}">${safe(branch.phone)}</a>` : ""}</p>
               <a class="button" target="_blank" rel="noopener" href="${safe(directions(branch))}">${say("Get directions")}</a>
             </div>
           </div>`;
@@ -498,6 +498,17 @@ function drawSite(content, preview) {
     : say("Continue");
   const withIcon = (path, field) =>
     `<span class="with-icon"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>${field}</span>`;
+  // A field that opens one of our own lists. The button shows what is chosen in the real field under it
+  const TOOTH = '<path d="M8 3.500c1.800 0 2.500 1 4 1s2.200-1 4-1c2.800 0 4.500 2.200 4.500 5 0 4-1.700 5-2.200 8.500-.3 2-.8 3.500-2.100 3.500-2.200 0-1.200-6-4.200-6s-2 6-4.200 6c-1.300 0-1.800-1.500-2.100-3.500C5.200 13.500 3.500 12.500 3.500 8.500c0-2.800 1.700-5 4.500-5Z"/>';
+  const PIN = '<path d="M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.500"/>';
+  const listField = (name, label, icon, options) => `<label><span id="${name}Label">${say(label)}</span>
+              ${withIcon(icon, `<span class="choice">
+                <button type="button" id="${name}Button" aria-haspopup="dialog" aria-labelledby="${name}Label ${name}Button">${say("Please choose")}</button>
+                <select name="${name}" required tabindex="-1" aria-hidden="true">
+                  <option value="">${say("Please choose")}</option>${options}
+                </select>
+                ${chevron}
+              </span>`)}</label>`;
   const formTitle = (number, title) => `<h3 class="form-title"><i aria-hidden="true">${number}</i>${say(title)}</h3>`;
   const ageHtml = ({ key, label, years, icon }) => `
               <label class="age"><input type="radio" name="age" value="${key}" required>
@@ -515,22 +526,15 @@ function drawSite(content, preview) {
             <div class="ages">${list(AGES, ageHtml)}
             </div>
           </div>
-          <div class="form-part">
+          <div class="form-part visit">
             ${formTitle(3, "Your visit")}
-            <label class="full"><span id="choiceLabel">${say("What do you need?")}</span>
-              <span class="choice with-icon">
-                <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500c1.800 0 2.500 1 4 1s2.200-1 4-1c2.800 0 4.500 2.200 4.500 5 0 4-1.700 5-2.200 8.500-.3 2-.8 3.500-2.100 3.500-2.200 0-1.200-6-4.200-6s-2 6-4.200 6c-1.300 0-1.800-1.500-2.100-3.500C5.200 13.500 3.500 12.500 3.500 8.500c0-2.800 1.700-5 4.500-5Z"/></svg>
-                <button type="button" aria-haspopup="dialog" aria-labelledby="choiceLabel choiceField"></button>
-                <select id="choiceField" name="service" required tabindex="-1" aria-hidden="true">
-                  <option value="">${say("Please choose")}</option>
+            ${listField("service", "Choose service", TOOTH, `
                   <optgroup label="${say("Service")}">${list(services, (s) => `<option value="${safe(en(s.name))}">${say(s.name)}</option>`)}</optgroup>
                   <optgroup label="${say("Package")}">${list(allPackages, (p) => `<option value="${safe(en(p.name))}">${say(p.name)}</option>`)}</optgroup>
-                  <option value="I am not sure">${say("I am not sure")}</option>
-                </select>
-                ${chevron}
-              </span></label>
-            <label>${say("Day")}${withIcon('<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', '<input name="date" type="date" required>')}</label>
-            <label><span id="timeLabel">${say("Time")}</span>${withIcon('<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', `<span class="choice"><button type="button" aria-haspopup="dialog" aria-labelledby="timeLabel timeField"></button><select id="timeField" name="time" required tabindex="-1" aria-hidden="true"><option value="">${say("Please choose")}</option>${list(TIMES, (time) => `<option value="${time}">${clockTime(time)}</option>`)}</select>${chevron}</span>`)}</label>
+                  <option value="I am not sure">${say("I am not sure")}</option>`)}
+            ${branches.length ? listField("branch", "Choose branch", PIN, list(branches, (branch) => `<option value="${safe(en(branch.name))}" ${branches.length === 1 ? "selected" : ""}>${say(branch.name)}</option>`)) : ""}
+            <label>${say("Day")}${withIcon('<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>', '<input name="date" type="date" required><span class="day-text" aria-hidden="true"></span>')}</label>
+            ${listField("time", "Time", '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', list(TIMES, (time) => `<option value="${time}">${clockTime(time)}</option>`))}
             <label class="full">${say("Anything we should know? (optional)")}<textarea name="note" maxlength="500"></textarea></label>
           </div>
           <div class="form-end">
@@ -541,25 +545,28 @@ function drawSite(content, preview) {
 
   /* The list of "What do you need?" in the colors of the website. The phone's own list is grey and
      cannot be styled. The real field stays under it, so the booking gets the same words as before. */
-  const choiceHtml = ({ name, picture, text }, title = t(name)) => `
+  const choiceHtml = ({ name, picture, text, icon }, title = t(name)) => `
               <li><button type="button" data-choice="${safe(en(name))}">
-                <img ${picture ? `src="${safe(picture)}"` : 'class="no-photo" src="images/Logo/tooth.svg"'} alt="" loading="lazy">
+                ${icon && !picture ? `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>` : `<img ${picture ? `src="${safe(picture)}"` : 'class="no-photo" src="images/Logo/tooth.svg"'} alt="" loading="lazy">`}
                 <span><b>${safe(title)}</b>${text ? `<small>${say(text)}</small>` : ""}</span>
                 <i aria-hidden="true"></i>
               </button></li>`;
   const choicesHtml = (title, choices) => (choices ? `<h3>${say(title)}</h3><ul>${choices}</ul>` : "");
-  const popupHtml = `
-        <dialog id="choicePopup" aria-labelledby="choiceTitle">
+  const listPopup = (name, title, choices) => `
+        <dialog class="choice-popup" id="${name}Popup" aria-labelledby="${name}Title">
           <div class="choice-top">
-            <h2 id="choiceTitle">${say("What do you need?")}</h2>
+            <h2 id="${name}Title">${say(title)}</h2>
             <button class="popup-close" aria-label="${say("Close")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
           </div>
-          <div class="choice-list">
+          <div class="choice-list">${choices}</div>
+        </dialog>`;
+  const popupHtml = `
+        ${listPopup("service", "What do you need?", `
             ${choicesHtml("Service", list(services, (s) => choiceHtml({ ...s, text: s.short })))}
             ${choicesHtml("Package", list(allPackages, (p) => choiceHtml(p, shortName(p))))}
-            <ul class="not-sure">${choiceHtml({ name: "I am not sure" })}</ul>
-          </div>
-        </dialog>
+            <ul class="not-sure">${choiceHtml({ name: "I am not sure" })}</ul>`)}
+        ${branches.length ? listPopup("branch", "Which branch?", `
+            <ul>${list(branches, ({ name, address, picture }) => choiceHtml({ name, picture, text: address, icon: PIN }))}</ul>`) : ""}
         <dialog id="timePopup" tabindex="-1" aria-label="${say("Time")}">
           <div class="wheels">
             ${list(WHEELS, ([label, values]) => `<ul class="wheel" role="listbox" tabindex="0" aria-label="${say(label)}">${list(values, (value) => `<li role="option"><span>${value}</span></li>`)}</ul>`)}
@@ -873,31 +880,46 @@ function drawSite(content, preview) {
      request with WhatsApp, Telegram or email from the contact details. */
   const form = document.getElementById("bookingForm");
   if (form) {
-    const { service, date, time } = form.elements;
+    const { service, branch: branchField, date, time } = form.elements;
     const wanted = new URLSearchParams(location.search).get("for");
     if ([...service.options].some((option) => option.value === wanted)) service.value = wanted;
-    // "What do you need?" opens our own list
-    const choicePopup = document.getElementById("choicePopup");
-    const choices = [...choicePopup.querySelectorAll("[data-choice]")];
-    const markChoice = () => choices.forEach((choice) => choice.setAttribute("aria-pressed", choice.dataset.choice === service.value));
-    form.querySelector(".choice button").onclick = () => {
-      markChoice();
-      choicePopup.showModal();
-      const chosen = choices.find((choice) => choice.dataset.choice === service.value);
-      choicePopup.querySelector(".choice-list").scrollTop = 0;
-      chosen?.focus({ preventScroll: true });
-      chosen?.scrollIntoView({ block: "center", behavior: "instant" });
-    };
-    choicePopup.onclick = (event) => {
-      const choice = event.target.closest("[data-choice]");
-      if (choice) {
-        service.value = choice.dataset.choice;
+    // The service and the branch open our own lists
+    [service, branchField].filter(Boolean).forEach((field) => {
+      const choicePopup = document.getElementById(`${field.name}Popup`);
+      const choices = [...choicePopup.querySelectorAll("[data-choice]")];
+      const markChoice = () => choices.forEach((choice) => choice.setAttribute("aria-pressed", choice.dataset.choice === field.value));
+      document.getElementById(`${field.name}Button`).onclick = () => {
         markChoice();
-        setTimeout(() => choicePopup.close(), 160); // time to see the check mark
-      } else if (event.target === choicePopup || event.target.closest(".popup-close")) choicePopup.close();
-    };
+        choicePopup.showModal();
+        const chosen = choices.find((choice) => choice.dataset.choice === field.value);
+        choicePopup.querySelector(".choice-list").scrollTop = 0;
+        chosen?.focus({ preventScroll: true });
+        chosen?.scrollIntoView({ block: "center", behavior: "instant" });
+      };
+      choicePopup.onclick = (event) => {
+        const choice = event.target.closest("[data-choice]");
+        if (choice) {
+          field.value = choice.dataset.choice;
+          field.dispatchEvent(new Event("change", { bubbles: true }));
+          markChoice();
+          setTimeout(() => choicePopup.close(), 160); // time to see the check mark
+        } else if (event.target === choicePopup || event.target.closest(".popup-close")) choicePopup.close();
+      };
+    });
 
-    timePicker(time, time.parentElement.querySelector("button"), document.getElementById("timePopup"));
+    timePicker(time, document.getElementById("timeButton"), document.getElementById("timePopup"));
+
+    // The buttons, and the day on a phone (an empty day shows nothing there), show what is chosen
+    const showChosen = () => {
+      [service, branchField, time].forEach((field) => {
+        if (field) document.getElementById(`${field.name}Button`).textContent = field.selectedOptions[0].text.replace(/ ([AP]M)$/, "\u00a0$1");
+      });
+      form.querySelector(".day-text").textContent = date.value ? date.value.split("-").reverse().join("/") : t("Choose day");
+    };
+    form.addEventListener("change", showChosen);
+    form.addEventListener("input", showChosen);
+    form.addEventListener("reset", () => setTimeout(showChosen));
+    showChosen();
 
     const now = new Date();
     date.min = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
@@ -921,12 +943,14 @@ function drawSite(content, preview) {
       const data = Object.fromEntries(new FormData(form));
       const chosen = [...services, ...allPackages].find((item) => en(item.name) === data.service);
       const age = AGES.find((group) => group.key === data.age);
+      const branch = branches.find((item) => en(item.name) === data.branch);
       const message = [
         `${both("Appointment request")}: ${en(name)}`,
         `${both("Name")}: ${data.name.trim()}`,
         `${both("Telegram Number")}: ${data.phone.trim()}`,
         `${both("Age")}: ${both(age.label)} (${age.years})`,
         `${both("For")}: ${both(chosen ? chosen.name : data.service)}`,
+        branch && `${both("Branch")}: ${both(branch.name)}`,
         `${both("Day")}: ${data.date}`,
         `${both("Time")}: ${clockTime(data.time)}`,
         data.note.trim() && `${both("Note")}: ${data.note.trim()}`,
@@ -939,6 +963,7 @@ function drawSite(content, preview) {
         const { saved, problem } = await sendBooking({
           name: data.name.trim(), phone: data.phone.trim(), service: data.service, serviceText: t(chosen ? chosen.name : data.service),
           day: data.date, time: data.time, note: data.note.trim(), language: lang, age: data.age, ageYears: age.years,
+          branch: data.branch, branchText: branch && t(branch.name),
         });
         sendButton.disabled = false;
         sendButton.innerHTML = sendLabel;
@@ -1063,7 +1088,10 @@ function drawSite(content, preview) {
       document.querySelectorAll(".service.open").forEach((service) => setService(service, false));
       change.open.forEach(openService);
     }
-    if (form) Object.entries(change.form).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value; });
+    if (form) {
+      Object.entries(change.form).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value; });
+      form.dispatchEvent(new Event("change"));
+    }
     const goBack = () => {
       const part = parts()[change.part];
       scrollTo({ top: part ? scrollY + part.getBoundingClientRect().top - change.top : 0, behavior: "instant" });
@@ -1276,6 +1304,7 @@ function timePicker(field, button, popup) {
     chosen = [0, 0, 0];
     show(true);
     field.value = "";
+    field.dispatchEvent(new Event("change", { bubbles: true }));
   };
   popup.querySelector(".time-done").onclick = () => {
     wheels.forEach(stop); // also a wheel that still turns

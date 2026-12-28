@@ -131,7 +131,7 @@ function prepare(data) {
       people: group.people.map((person) => ({ ...person, name: text(person.name), position: text(person.position) })),
     })),
     teamPhotos: [...(site.teamPhotos || [])],
-    branches: window.realBranches(site.branches || []).map((branch) => ({ name: text(branch.name), address: text(branch.address), map: branch.map })),
+    branches: window.realBranches(site.branches || []).map((branch) => ({ name: text(branch.name), address: text(branch.address), phone: branch.phone || "", map: branch.map })),
   };
 }
 
@@ -237,8 +237,10 @@ const databaseServer = {
     if (error) throw error;
     return { newBookings: count };
   },
-  async bookingStatus({ id, status, reason }) {
-    const change = status === "cancelled" ? { status, cancel_reason: reason } : { status };
+  async bookingStatus({ id, status, reason, details }) {
+    const change = { status };
+    if (status === "cancelled") change.cancel_reason = reason;
+    if (details) change.branch_details = details;
     const rows = await result(database.from("bookings").update(change).eq("id", id).select("id"));
     if (!rows.length) throw new Error("This booking was not found.");
     return this.bookingCount();
@@ -320,7 +322,7 @@ const trialServer = {
         (!from || (dayOf(booking) >= from && dayOf(booking) <= to)) &&
         (booking.dayNumber === dayNumber ||
           String(booking.id) === words.replace("#", "") ||
-          [booking.name, booking.phone, booking.service].some((value) => value.toLowerCase().includes(words))),
+          [booking.name, booking.phone, booking.service, booking.branch || ""].some((value) => value.toLowerCase().includes(words))),
     );
     const count = (list) => list.reduce((counts, key) => ({ ...counts, [key]: (counts[key] || 0) + 1 }), {});
     const chosen = matching.filter((booking) => !status || booking.status === status);
@@ -833,10 +835,13 @@ const EDITORS = {
   },
   branch: {
     name: "branch",
-    create: () => ({ name: empty(), address: empty(), map: "" }),
+    create: () => ({ name: empty(), address: empty(), phone: "", map: "" }),
     form: () => `
       ${languageField("draft.name", "Name")}
       ${languageField("draft.address", "Address", { max: 300, long: true })}
+      <label class="full">Phone <input data-field="draft.phone" maxlength="60" value="${safe(draft.phone)}" placeholder="Phone number of this branch">
+        <span class="hint">The website shows it at Maps. Patients get it on Telegram when you confirm their booking.</span>
+      </label>
       <label class="full">${draft.map ? "New Google map" : "Google map"}
         <textarea data-field="draft.paste" maxlength="5000" spellcheck="false" placeholder="&lt;iframe src=&quot;https://www.google.com/maps/embed?pb=...">${safe(draft.paste || "")}</textarea>
         <span class="hint">In Google Maps, open the clinic. Click Share, then "Embed a map", then "Copy HTML". Paste it here.${draft.map ? " Leave this empty to keep the map you have now." : ""}</span>
@@ -1159,14 +1164,14 @@ function mapsPage() {
         <h2>${branches.length} ${branches.length === 1 ? "branch" : "branches"}</h2>
         <button class="button main" data-edit="branch" data-path="branches" data-index="new">Add branch</button>
       </div>
-      <p class="hint">Click Edit to change the name, the address or the map of a branch. On a computer, two maps are next to each other. On a phone, they are one under the other.</p>
+      <p class="hint">Click Edit to change the name, the address, the phone number or the map of a branch. On a computer, two maps are next to each other. On a phone, they are one under the other.</p>
       <div>
         ${branches
           .map((branch, index) => {
             const name = safe(english(branch.name));
             return `
           <div class="item-row">
-            <div><b>${name}</b><span>${safe(english(branch.address) || "No address yet")}</span></div>
+            <div><b>${name}</b><span>${safe(english(branch.address) || "No address yet")}<br>${safe(branch.phone || "No phone number yet")}</span></div>
             ${rowButtons("branch", "branches", index, branches.length, name)}
           </div>`;
           })
@@ -1660,7 +1665,7 @@ function bookingHtml(booking, open) {
     <details class="order" data-booking="${booking.id}" ${open ? "open" : ""}>
       <summary>
         <b class="order-number">${bookingNumber(booking)}<small>Sent ${dayName(sentDay(booking))}</small></b>
-        <span class="order-name">${safe(booking.name)}<small>${age ? `${age} · ` : ""}${safe(booking.service)}${booking.telegram === "yes" ? " · Telegram ✓" : ""}</small></span>
+        <span class="order-name">${safe(booking.name)}<small>${age ? `${age} · ` : ""}${safe(booking.service)}${booking.branch ? ` · ${safe(booking.branch)}` : ""}${booking.telegram === "yes" ? " · Telegram ✓" : ""}</small></span>
         <b class="visit"><small>Visit</small>${safe(day)}, ${safe(clockTime(booking.time))}</b>
         <span class="order-status ${booking.status}">${BOOKING_STATUS[booking.status]}</span>
       </summary>
@@ -1669,6 +1674,7 @@ function bookingHtml(booking, open) {
           <dt>Phone</dt><dd><a href="tel:${callNumber(booking.phone)}">${safe(booking.phone)}</a></dd>
           ${age ? `<dt>Age</dt><dd>${age}</dd>` : ""}
           <dt>For</dt><dd>${safe(booking.service)}</dd>
+          ${booking.branch ? `<dt>Branch</dt><dd>${safe(booking.branch)}</dd>` : ""}
           <dt>Visit</dt><dd>${safe(day)}, ${safe(clockTime(booking.time))}</dd>
           ${booking.note ? `<dt>Note</dt><dd>${safe(booking.note)}</dd>` : ""}
           ${booking.status === "cancelled" && booking.cancelReason ? `<dt>Reason</dt><dd>${safe(booking.cancelReason)}</dd>` : ""}
@@ -1739,6 +1745,29 @@ function askReason(booking) {
   });
 }
 
+// The link that opens the way to a branch in Google Maps. The same in site.js
+function mapLink(branch) {
+  const link = "https://www.google.com/maps/dir/?api=1&destination=";
+  const [, first, second] = branch.map.match(/!1s0x([0-9a-f]+)(?:%3A|:)0x([0-9a-f]+)/i) || [];
+  const clinic = english(JSON.parse(saved).name);
+  if (!first || /^0+$/.test(first)) return link + encodeURIComponent(english(branch.address) || clinic);
+  const bytes = (hex) => hex.padStart(16, "0").match(/../g).reverse().map((pair) => String.fromCharCode(parseInt(pair, 16))).join("");
+  const id = btoa(`\x0a\x12\x09${bytes(first)}\x11${bytes(second)}`).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `${link}${encodeURIComponent(clinic)}&destination_place_id=${id}`;
+}
+
+// What the patient gets on Telegram about the branch, as it is on the website now
+function branchDetails(booking) {
+  const { branches, contact } = JSON.parse(saved);
+  const branch = booking?.branch && branches.find((item) => english(item.name) === booking.branch);
+  if (!branch) return undefined;
+  return {
+    phone: branch.phone || contact.phone || "",
+    address: branch.address[booking.language] || english(branch.address),
+    map: mapLink(branch),
+  };
+}
+
 async function setBookingStatus(id, status) {
   const chosen = bookings.find((item) => item.id === id);
   let reason;
@@ -1747,7 +1776,7 @@ async function setBookingStatus(id, status) {
     if (reason === null) return showBookings();
   }
   try {
-    const answer = await server("bookingStatus", { id, status, reason });
+    const answer = await server("bookingStatus", { id, status, reason, details: status === "confirmed" ? branchDetails(chosen) : undefined });
     const booking = bookings.find((item) => item.id === id);
     const { statuses } = bookingCounts;
     if (booking) {
@@ -1796,6 +1825,7 @@ function addExampleBooking() {
       time: "09:00",
       note: "This is only an example.",
       language: "en",
+      branch: english(content.branches[0]?.name || empty()),
       age: "adult",
       ageYears: "18–49",
     },

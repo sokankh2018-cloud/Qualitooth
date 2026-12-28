@@ -35,11 +35,13 @@ window.SITE = {
     {
       name: "Tuol Kouk Branch",
       address: "#79, St. 608, Sangkat Boeng Kak 2, Khan Tuol Kouk, Phnom Penh, Cambodia",
+      phone: "",
       map: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2501.1654024668205!2d104.8930911936668!3d11.572392753953169!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31095115330b79a7%3A0xb684fd8a6b34434a!2sQualitooth%20Dental%20Clinic!5e1!3m2!1sen!2skh!4v1798253077322!5m2!1sen!2skh",
     },
     {
       name: "Tuol Svay Prey Branch",
       address: "#114, St. 193 corner 366, Sangkat Tuol Svay Prey 1, Khan Boeng Keng Kang, Phnom Penh, Cambodia",
+      phone: "",
       map: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d6026.418235248292!2d104.91056287653178!3d11.547981028762608!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x310951c04f8d24bf%3A0x4ceac02f978d4c82!2sQualitooth%20Dental%20Clinic!5e1!3m2!1sen!2skh!4v1798251851693!5m2!1sen!2skh",
     },
   ],
