@@ -40,8 +40,13 @@
           Repeat password
           <input id="passwordRepeat" type="password" autocomplete="new-password" />
         </label>
+        <label id="codeField" hidden>
+          Code
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" />
+        </label>
         <p class="error" id="loginError" role="alert"></p>
         <button class="button main" id="loginSubmit">Log in</button>
+        <button class="button" type="button" id="sendAgain" hidden>Send a new code</button>
         <p class="hint" id="loginHint"></p>
       </form>
     </main>
@@ -111,7 +116,7 @@
             <div class="group-pages" id="group-settings">
               <div>
                 <button data-page="name">Clinic name</button>
-                <button data-page="account">Password</button>
+                <button data-page="account">Password and login</button>
               </div>
             </div>
           </div>

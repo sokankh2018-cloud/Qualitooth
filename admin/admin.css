@@ -200,6 +200,23 @@ input[type="checkbox"] {
   min-height: 50px;
 }
 
+/* ---------- Two-step login ---------- */
+.card a.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.two-step-word {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+#twoStepForm {
+  display: grid;
+  gap: 18px;
+}
+
 /* ---------- Layout ---------- */
 .admin {
   display: grid;

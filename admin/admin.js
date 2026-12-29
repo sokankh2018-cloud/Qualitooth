@@ -20,7 +20,7 @@ const PAGES = {
   maps: "Maps",
   booking: "Booking text",
   name: "Clinic name",
-  account: "Password",
+  account: "Password and login",
 };
 // The part of the home page that the preview shows. These pages have no preview: Bookings, Password
 const PREVIEW_PLACE = {
@@ -177,7 +177,37 @@ async function result(question) {
 const databaseServer = {
   async login({ email, password }) {
     await result(database.auth.signInWithPassword({ email, password }));
+    if (await this.needsCode()) return { needsCode: true };
     await this.checkAdmin();
+    return {};
+  },
+  // Null when two-step-login.sql was never run
+  async twoStep() {
+    const { data, error } = await database.rpc("login_state");
+    if (error && error.code !== "PGRST202") throw error;
+    return data;
+  },
+  // Two-step login is on, and this login did not give the code yet
+  async needsCode() {
+    const state = await this.twoStep();
+    return Boolean(state?.on && !state.confirmed);
+  },
+  async sendCode() {
+    return { answer: await result(database.rpc("login_send_code")) };
+  },
+  async code({ code }) {
+    const answer = await result(database.rpc("login_check_code", { given: code }));
+    if (answer === "wrong") throw new Error("Wrong code. Look at the newest message from the bot.");
+    if (answer !== "ok") throw new Error("This code does not work any more. Get a new code.");
+    return {};
+  },
+  async twoStepStart() {
+    const link = await result(database.rpc("login_connect"));
+    if (!link) throw new Error("The Telegram bot does not answer now. Try again in one minute.");
+    return link;
+  },
+  async twoStepOff() {
+    await result(database.rpc("login_off"));
     return {};
   },
   async checkAdmin() {
@@ -196,9 +226,15 @@ const databaseServer = {
   async password({ old, password }) {
     if (password.length < 8) throw new Error("The password needs 8 letters or more.");
     const { user } = await result(database.auth.getUser());
-    await result(database.auth.signInWithPassword({ email: user.email, password: old })).catch((problem) => {
+    // Tried in a second connection, because a new login here would need a new code
+    const { url, key } = window.SUPABASE;
+    const second = supabase.createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "password-check" },
+    });
+    await result(second.auth.signInWithPassword({ email: user.email, password: old })).catch((problem) => {
       throw problem.message.startsWith("Wrong") ? new Error("Your current password is not correct.") : problem;
     });
+    await second.auth.signOut({ scope: "local" });
     await result(database.auth.updateUser({ password, current_password: old }));
     await database.auth.signOut({ scope: "others" });
     return {};
@@ -371,6 +407,7 @@ const server = (action, data) => (trial ? trialServer : databaseServer)[action](
    2. LOGIN
    ===================================================== */
 let firstTime = false;
+let codeStep = false; // the password was correct, now the code from Telegram
 
 async function start() {
   trial = !connect();
@@ -391,6 +428,7 @@ async function start() {
     try {
       const { data } = await database.auth.getSession();
       if (data.session) {
+        if (await databaseServer.needsCode()) return showCodeStep();
         await databaseServer.checkAdmin();
         return await openAdmin();
       }
@@ -406,6 +444,13 @@ function showLogin(again = false) {
   if (get("bookingList")) get("bookingList").innerHTML = "";
   get("adminPage").hidden = true;
   get("loginPage").hidden = false;
+  codeStep = false;
+  get("codeField").hidden = true;
+  get("code").required = false;
+  get("code").value = "";
+  get("sendAgain").hidden = true;
+  get("passwordField").hidden = false;
+  get("password").required = true;
   get("loginTitle").textContent = firstTime ? "Create your admin password" : "Admin login";
   get("loginText").textContent = firstTime
     ? "Do this once. After that, you use this password to log in."
@@ -425,6 +470,44 @@ function showLogin(again = false) {
     : "";
 }
 
+// The second step of the login: the bot sends a code to the Telegram of the admin
+function showCodeStep() {
+  showLogin();
+  codeStep = true;
+  get("loginTitle").textContent = "Code from Telegram";
+  get("loginText").textContent = "Our bot sent 6 numbers to the Telegram of the admin. Write them here. Is it not your Telegram? Ask the admin to press Share code, then look in the staff group.";
+  ["emailField", "passwordField"].forEach((id) => (get(id).hidden = true));
+  ["email", "password"].forEach((id) => (get(id).required = false));
+  get("password").value = "";
+  get("codeField").hidden = false;
+  get("code").required = true;
+  get("sendAgain").hidden = false;
+  get("code").focus();
+  get("loginHint").textContent = "No message? See NO CODE FROM TELEGRAM in READ-ME-FIRST.txt.";
+  return sendCode();
+}
+
+async function sendCode(again = false) {
+  const button = get("sendAgain");
+  button.disabled = true;
+  setTimeout(() => (button.disabled = false), 30000); // the database sends one code in 30 seconds
+  try {
+    const { answer } = await server("sendCode");
+    if (answer === "many") get("loginError").textContent = "Too many codes. Wait one hour, or use the newest code.";
+    else if (again) {
+      get("loginError").textContent = "";
+      get("code").value = "";
+      get("loginText").textContent =
+        answer === "sent" ? "We sent a new code. Only the newest code works." : "Please wait 30 seconds, then ask for a new code.";
+    }
+  } catch (problem) {
+    get("loginError").textContent = problem.message;
+  }
+}
+get("sendAgain").onclick = () => sendCode(true);
+
+const onlyDigits = (code) => code.replace(/\D/g, "");
+
 get("loginForm").onsubmit = async (event) => {
   event.preventDefault();
   const password = get("password").value;
@@ -436,7 +519,16 @@ get("loginForm").onsubmit = async (event) => {
   }
   get("loginSubmit").disabled = true;
   try {
-    await server(firstTime ? "setup" : "login", { password, email: get("email").value.trim() });
+    if (codeStep) {
+      await server("code", { code: onlyDigits(get("code").value) });
+      await databaseServer.checkAdmin();
+    } else {
+      const answer = await server(firstTime ? "setup" : "login", { password, email: get("email").value.trim() });
+      if (answer.needsCode) {
+        get("loginSubmit").disabled = false;
+        return showCodeStep();
+      }
+    }
     firstTime = false;
     await openAdmin();
     event.target.reset();
@@ -519,6 +611,7 @@ function drawPage() {
     name: namePage,
     account: accountPage,
   }[page]();
+  if (page === "account") showTwoStep();
   showState();
 }
 
@@ -1244,11 +1337,104 @@ function accountPage() {
       <label>Repeat new password<input name="repeat" type="password" required autocomplete="new-password"></label>
       <p class="error" id="passwordError" role="alert"></p>
       <button class="button main">Change password</button>
+    </form>
+    <div class="card" id="twoStep"></div>`;
+}
+
+/* ---------- Two-step login ---------- */
+// With it, a stolen password is not enough: the database also asks for the code from Telegram.
+async function showTwoStep() {
+  const draw = (html) => {
+    if (get("twoStep")) get("twoStep").innerHTML = `<h2>Two-step login</h2>${html}`;
+  };
+  if (trial) return draw('<p class="hint">This works when data/supabase.js is filled in.</p>');
+  draw('<p class="hint">Checking...</p>');
+  try {
+    const state = await server("twoStep");
+    if (!state)
+      draw(`<p class="error">The database is not ready for this. Run 2-KEEP-ON-PC/two-step-login.sql in the Supabase SQL Editor, then reload this page.</p>`);
+    else if (state.on)
+      draw(`
+        <p><b>On.</b> To log in you need your password and the code from Telegram.</p>
+        ${state.name ? `<p class="hint">The code goes to the Telegram of <b>${safe(state.name)}</b>. To use another Telegram, turn it off and on again.</p>` : ""}
+        ${
+          !state.group
+            ? ""
+            : state.topic
+              ? '<p class="hint">"Share code" sends the code to your topic in the staff group.</p>'
+              : `<p class="hint">"Share code" sends the code to the staff group. To use a topic, write <b class="two-step-word">/verifycode@${safe(state.bot)}</b> inside the topic Verify Code.</p>`
+        }
+        <div><button class="button danger" data-two-step="off">Turn off</button></div>`);
+    else
+      draw(`
+        <p><b>Off.</b> Turn it on, and nobody can log in with only your password. Our Telegram bot sends you a code for each login.</p>
+        <p class="hint">The code goes to your own private chat with the bot, not to the staff group. When another person logs in, you can press <b>Share code</b> in Telegram, and the bot sends the code to the group.</p>
+        <div><button class="button main" data-two-step="start">Turn on</button></div>`);
+  } catch (problem) {
+    draw(`<p class="error">${safe(problem.message)}</p>`);
+  }
+}
+
+async function startTwoStep() {
+  const { bot, word } = await server("twoStepStart");
+  const command = `/start ${word}`;
+  get("twoStep").innerHTML = `
+    <h2>Two-step login</h2>
+    <p>1. Open our bot in your own Telegram and press <b>Start</b>.</p>
+    <div><a class="button main" target="_blank" rel="noopener" href="https://t.me/${encodeURIComponent(bot)}?start=${encodeURIComponent(word)}">Open Telegram</a></div>
+    <p class="hint">No Start button? Send this message to <b>@${safe(bot)}</b>: <b class="two-step-word">${safe(command)}</b></p>
+    <div><button class="button" type="button" data-two-step="copy" data-text="${safe(command)}">Copy the message</button></div>
+    <p>2. The bot sends you 6 numbers after a few seconds.</p>
+    <form id="twoStepForm">
+      <label>3. Write the 6 numbers here<input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
+      <p class="error" id="twoStepError" role="alert"></p>
+      <div class="line">
+        <button class="button main">Turn on</button>
+        <button class="button" type="button" data-two-step="cancel">Cancel</button>
+      </div>
     </form>`;
 }
 
+async function finishTwoStep(form) {
+  const button = form.querySelector(".main");
+  button.disabled = true;
+  try {
+    await server("code", { code: onlyDigits(form.elements.code.value) });
+    showMessage("Two-step login is on");
+    showTwoStep();
+  } catch (problem) {
+    get("twoStepError").textContent = problem.message.replace("Get a new code.", "Click Cancel and start again.");
+    button.disabled = false;
+  }
+}
+
+get("page").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-two-step]");
+  if (!button) return;
+  const step = button.dataset.twoStep;
+  if (step === "cancel") return showTwoStep();
+  if (step === "copy")
+    return navigator.clipboard.writeText(button.dataset.text).then(
+      () => showMessage("Copied"),
+      () => showMessage("Could not copy. Select the text and copy it.", true),
+    );
+  if (step === "off" && !(await ask("Turn off two-step login?", "Then your password alone opens the admin.", "Turn off")))
+    return;
+  button.disabled = true;
+  try {
+    if (step === "start") return await startTwoStep();
+    await server("twoStepOff");
+    showMessage("Two-step login is off");
+    showTwoStep();
+  } catch (problem) {
+    showMessage(problem.message, true);
+    button.disabled = false;
+  }
+});
+
 get("page").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (event.target.id === "twoStepForm") return finishTwoStep(event.target);
   const form = Object.fromEntries(new FormData(event.target));
   const error = get("passwordError");
   error.textContent = form.password === form.repeat ? "" : "The two new passwords are not the same.";
