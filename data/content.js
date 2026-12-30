@@ -17,7 +17,7 @@ window.SITE = {
     phone: "", // for example "012 345 678"
     whatsapp: "", // number with country code, only digits: "85512345678"
     telegram: "", // Telegram username without @: "qualitooth"
-    messenger: "", // Facebook page username, the last part of your m.me link: "qualitooth"
+    messenger: "492115110944401", // Facebook page username, the last part of your m.me link: "qualitooth"
     email: "",
     facebook: "", // full link: "https://www.facebook.com/..."
     address: "",
@@ -287,9 +287,8 @@ At Qualitooth, kids love us; adults trust us!`,
     },
     photosTitle: "Meet our team",
     photosText: "A few moments from our clinic.",
-    contact: "Ask a question, change your appointment or tell us about a tooth that hurts.",
-    visitTitle: "Want to visit?",
-    visitText: "Book a time first, so you do not have to wait.",
+    helpTitle: "How can we help?",
+    helpText: "Chat with us now so we can assist you.",
     maps: "Find your way to {name}.",
     booking: "Tell us when you would like to come. We will reply to confirm the time.",
     readyTitle: "Ready for your visit?",
@@ -318,6 +317,17 @@ window.realTexts = (saved) => {
     ...saved,
     ...((cutOff || lead === "Who will look after you") && { aboutLead }),
     ...(saved?.about?.en === "Meet the people at {name}." && { about }),
+  };
+};
+
+/* Messenger or Telegram, saved empty in the admin page, uses the one from this file. */
+window.realContact = (saved) => {
+  const first = window.SITE.contact;
+  return {
+    ...first,
+    ...saved,
+    messenger: saved?.messenger || first.messenger,
+    telegram: saved?.telegram || first.telegram,
   };
 };
 

@@ -14,7 +14,7 @@ window.TRANSLATIONS = {
   "Dentist in Phnom Penh": { km: "ពេទ្យធ្មេញនៅភ្នំពេញ", zh: "金边牙科诊所" },
   "Dental Care": { km: "ការថែទាំធ្មេញ", zh: "牙科护理" },
   "Our Service & Price List": { km: "សេវាកម្ម និងតារាងតម្លៃ", zh: "服务项目与价格" },
-  "Packages": { km: "កញ្ចប់សេវា", zh: "套餐" },
+  "Our Package": { km: "កញ្ចប់សេវារបស់យើង", zh: "我们的套餐" },
   "Package": { km: "កញ្ចប់សេវា", zh: "套餐" },
   "About Us": { km: "អំពីយើង", zh: "关于我们" },
   "Contact Us": { km: "ទំនាក់ទំនង", zh: "联系我们" },
@@ -50,10 +50,6 @@ window.TRANSLATIONS = {
   "Choose the package that fits you. Not sure which one? Tell us who is coming and we will help you choose.": {
     km: "សូមជ្រើសរើសកញ្ចប់ដែលសមនឹងអ្នក។ មិនប្រាកដថាត្រូវយកមួយណាមែនទេ? ប្រាប់យើងថាអ្នកណានឹងមក យើងនឹងជួយអ្នកជ្រើសរើស។",
     zh: "请选择适合您的套餐。不确定选哪一个？告诉我们谁会来就诊，我们帮您选择。",
-  },
-  "Ask a question, change your appointment or tell us about a tooth that hurts.": {
-    km: "សួរសំណួរ ប្តូរការណាត់ជួប ឬប្រាប់យើងអំពីធ្មេញដែលឈឺ។",
-    zh: "欢迎咨询问题、更改预约，或告诉我们哪颗牙疼。",
   },
   "Find your way to {name}.": { km: "ស្វែងរកផ្លូវមកកាន់ {name}។", zh: "查找前往 {name}的路线。" },
   "Tell us when you would like to come. We will reply to confirm the time.": {
@@ -204,10 +200,11 @@ window.TRANSLATIONS = {
   /* ---------- 7. CONTACT, MAPS AND FOOTER ---------- */
   "Ready for your visit?": { km: "ត្រៀមខ្លួនមកជួបយើងហើយឬនៅ?", zh: "准备好来就诊了吗？" },
   "Choose a day and a time that work for you.": { km: "សូមជ្រើសរើសថ្ងៃ និងម៉ោងដែលងាយស្រួលសម្រាប់អ្នក។", zh: "请选择您方便的日期和时间。" },
-  "How to reach us": { km: "របៀបទាក់ទងយើង", zh: "联系方式" },
-  "Want to visit?": { km: "ចង់មកជួបយើងមែនទេ?", zh: "想来就诊？" },
-  "Book a time first, so you do not have to wait.": { km: "សូមកក់ម៉ោងជាមុន ដើម្បីកុំឱ្យរង់ចាំ។", zh: "请先预约时间，这样就不用等候。" },
-  "Open the map": { km: "បើកផែនទី", zh: "打开地图" },
+  "How can we help?": { km: "តើយើងអាចជួយអ្វីអ្នកបាន?", zh: "有什么可以帮您？" },
+  "Chat with us now so we can assist you.": {
+    km: "ផ្ញើសារមកយើងឥឡូវនេះ ដើម្បីឱ្យយើងអាចជួយអ្នក។",
+    zh: "立即与我们聊天，我们随时为您提供帮助。",
+  },
   "Get directions": { km: "មើលផ្លូវទៅ", zh: "获取路线" },
   "Map to {name}": { km: "ផែនទីទៅ {name}", zh: "{name}地图" },
   "Tuol Kouk Branch": { km: "សាខាទួលគោក", zh: "Tuol Kouk 分院" },
@@ -225,9 +222,7 @@ window.TRANSLATIONS = {
   "Email": { km: "អ៊ីមែល", zh: "电子邮箱" },
   "Opening hours": { km: "ម៉ោងធ្វើការ", zh: "营业时间" },
   "Address": { km: "អាសយដ្ឋាន", zh: "地址" },
-  "Contact": { km: "ទំនាក់ទំនង", zh: "联系方式" },
   "Coming soon": { km: "នឹងមានឆាប់ៗ", zh: "即将推出" },
-  "Chat with us": { km: "ផ្ញើសារមកយើង", zh: "与我们聊天" },
   "Open our page": { km: "បើកទំព័ររបស់យើង", zh: "打开我们的主页" },
   // Opening hours: add a line here for each text you write in data/content.js
   "Monday to Saturday": { km: "ច័ន្ទ ដល់ សៅរ៍", zh: "周一至周六" },

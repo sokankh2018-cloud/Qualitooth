@@ -176,6 +176,63 @@ function waveFlags(canvases, signal) {
   });
 }
 
+/* ---------- The red cape of the tooth in the help banner ----------
+   The picture of the cape is drawn in small upright strips. A strip further from the body
+   moves more up and down, and it is darker or lighter on the slope of a fold. */
+function waveCape(canvas, signal) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const pen = canvas.getContext("2d");
+  const cape = new Image();
+  const STRIP = 2;
+  const [left, top] = [15, 45]; // empty space around the cape, for the wave
+  let visible = false;
+  let frame = 0;
+
+  const draw = (seconds) => {
+    if (!cape.naturalWidth) return;
+    const { width, height } = cape;
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    const wave = (x) => {
+      const away = Math.max(0, (x - 0.36 * width) / (0.64 * width)); // 0 at the body, 1 at the end of the cape
+      return 4 * Math.sin(x / 26 - seconds * 2.4) * (1 - away) + 34 * away ** 1.4 * Math.sin(away * 6.5 - seconds * 3.1);
+    };
+    for (let x = 0; x < width; x += STRIP) {
+      const move = wave(x);
+      // Behind the arm the top stays in place, and only the lower side moves
+      const loose = Math.min(1, Math.max(0, (x / width - 0.6) / 0.14));
+      const lift = move * loose;
+      const place = left + x;
+      pen.globalCompositeOperation = "source-over";
+      pen.drawImage(cape, x, 0, STRIP, height, place, top + lift, STRIP, height + move - lift);
+      const slope = (wave(x + 4) - wave(x - 4)) / 8;
+      pen.globalCompositeOperation = "source-atop";
+      pen.fillStyle = slope > 0 ? `rgb(60 0 12 / ${Math.min(0.4, slope * 0.7)})` : `rgb(255 170 160 / ${Math.min(0.28, -slope * 0.5)})`;
+      pen.fillRect(place, 0, STRIP, canvas.height);
+    }
+  };
+  const run = (time) => {
+    draw(still.matches ? 0 : time / 1000);
+    frame = visible && !still.matches && !signal.aborted ? requestAnimationFrame(run) : 0;
+  };
+  const restart = () => {
+    cancelAnimationFrame(frame);
+    if (!signal.aborted) run(performance.now());
+  };
+  cape.addEventListener("load", restart, { signal });
+  cape.src = "images/help-cape.webp";
+  still.addEventListener("change", restart, { signal });
+  // The cape rests while the banner is not on the screen
+  const watcher = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    restart();
+  });
+  watcher.observe(canvas);
+  signal.addEventListener("abort", () => {
+    cancelAnimationFrame(frame);
+    watcher.disconnect();
+  });
+}
+
 /* ---------- The About Us text on a phone ----------
    Every line ends at the same word as on a computer. The letters get smaller, so the
    lines fit the screen. It is measured again for every text, also after a change in admin. */
@@ -297,7 +354,7 @@ function drawSite(content, preview) {
 
   const serviceLink = (service) => `services.html#${service.id}`;
   const packageLink = (item) => `packages.html#${item.id}`;
-  // The heading already says "Packages", so "Single Package" is just "Single" in the menu and on the card
+  // The heading already says "Our Package", so "Single Package" is just "Single" in the menu and on the card
   const shortName = (item) => t(item.name).replace(/ Package$|^កញ្ចប់|套餐/, "").trim() || t(item.name);
   const teamLink = (group) => `about.html#${group.id}`;
   const bookLink = (choice) => `booking.html?for=${encodeURIComponent(choice)}`;
@@ -325,7 +382,7 @@ function drawSite(content, preview) {
               ${list(services, (service) => `<a href="${serviceLink(service)}">${say(service.name)}</a>`)}
             </div>
             <div>
-              <a class="drop-title" href="packages.html" ${here("packages")}>${say("Packages")}</a>
+              <a class="drop-title" href="packages.html" ${here("packages")}>${say("Our Package")}</a>
               <div class="drop-columns">
                 ${list(allPackages, (item) => `<a href="${packageLink(item)}">${safe(shortName(item))}</a>`)}
               </div>
@@ -339,7 +396,7 @@ function drawSite(content, preview) {
             ${teamPhotos.length ? `<a href="about.html#team-photos">${say(texts.photosTitle)}</a>` : ""}
           </div>
         </div>
-        <div class="item ${current("contact")}"><a class="top" href="contact.html" ${here("contact")}>${say("Contact Us")}</a></div>
+        <div class="item ${current("contact")}"><a class="top" href="#contact" ${here("contact")}>${say("Contact Us")}</a></div>
         <div class="item ${current("maps")}"><a class="top" href="maps.html" ${here("maps")}>${say("Maps")}</a></div>
         <a class="button book" href="booking.html" ${here("booking")}>${say("Book Appointment")}</a>
       </nav>
@@ -418,9 +475,8 @@ function drawSite(content, preview) {
      long home page. "h" is the size of the heading: h2, h3, h4... */
   const intros = {
     services: [say("Our Service & Price List"), say(texts.services)],
-    packages: [say("Package"), say(texts.packages)],
+    packages: [say("Our Package"), say(texts.packages)],
     about: [say("About Us"), paragraphs(texts.about, { name: clinic })],
-    contact: [say("Contact Us"), say(texts.contact)],
     maps: [say("Maps"), say(texts.maps, { name: clinic })],
     booking: [say("Book Appointment"), say(texts.booking)],
   };
@@ -536,12 +592,6 @@ function drawSite(content, preview) {
           </section>`;
   }
 
-  const contactHtml = (h, bookingPage, mapsPage) => `
-        <div><${h}>${say("How to reach us")}</${h}>${detailsHtml}</div>
-        <div class="card"><${h}>${say(texts.visitTitle)}</${h}><p>${say(texts.visitText)}</p>
-          <div class="buttons"><a class="button" href="${bookingPage}">${say("Book Appointment")}</a><a class="button line-dark" href="${mapsPage}">${say("Open the map")}</a></div>
-        </div>`;
-
   // Only a map from Google is shown, in the visitor's language
   const branchMap = (branch) =>
     branch.map.startsWith("https://www.google.com/maps/embed?pb=")
@@ -629,9 +679,9 @@ function drawSite(content, preview) {
 
   /* The list of "What do you need?" in the colors of the website. The phone's own list is grey and
      cannot be styled. The real field stays under it, so the booking gets the same words as before. */
-  const choiceHtml = ({ name, picture, text, icon }, title = t(name)) => `
+  const choiceHtml = ({ name, picture, text, icon, drawing }, title = t(name)) => `
               <li><button type="button" data-choice="${safe(en(name))}">
-                ${icon && !picture ? `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>` : `<img ${picture ? `src="${safe(picture)}"` : 'class="no-photo" src="images/Logo/tooth.svg"'} alt="" loading="lazy">`}
+                ${drawing ? `<svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true">${drawing}</svg>` : icon && !picture ? `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>` : `<img ${picture ? `src="${safe(picture)}"` : 'class="no-photo" src="images/Logo/tooth.svg"'} alt="" loading="lazy">`}
                 <span><b>${safe(title)}</b>${text ? `<small>${say(text)}</small>` : ""}</span>
                 <i aria-hidden="true"></i>
               </button></li>`;
@@ -646,7 +696,7 @@ function drawSite(content, preview) {
         </dialog>`;
   const popupHtml = `
         ${listPopup("service", "What do you need?", `
-            ${choicesHtml("Service", list(services, (s) => choiceHtml({ ...s, text: s.short })))}
+            ${choicesHtml("Service", list(services, (s) => choiceHtml({ ...s, text: s.short, drawing: SERVICE_ICONS[s.id] })))}
             ${choicesHtml("Package", list(allPackages, (p) => choiceHtml(p, shortName(p))))}
             <ul class="not-sure">${choiceHtml({ name: "I am not sure" })}</ul>`)}
         ${branches.length ? listPopup("branch", "Which branch?", `
@@ -688,6 +738,61 @@ function drawSite(content, preview) {
     return css.length ? `<span class="styled" style="${css.join(";")}">${html}</span>` : html;
   };
 
+  /* ---------- "How can we help?" ----------
+     The banner at the bottom of every page. "Contact Us" in the menu goes to it, and
+     contact.html shows only this banner. The two links come from the contact details in
+     the admin page. An empty one shows "Coming soon" and is not a link. */
+  const chats = [
+    {
+      label: "Facebook Messenger",
+      link: contact.messenger && `https://m.me/${encodeURIComponent(username(contact.messenger))}`,
+      icon: `<path fill-rule="evenodd" d="M12 2C6.400 2 2 6.100 2 11.500c0 2.900 1.200 5.400 3.300 7.100V22l3.100-1.700c1.100.3 2.300.5 3.600.5 5.600 0 10-4.100 10-9.400S17.600 2 12 2Zm-6 12 5.200-5.500 2.700 2.700L18 8.500 12.900 14l-2.700-2.700L6 14Z"/>`,
+    },
+    {
+      label: "Telegram",
+      link: contact.telegram && `https://t.me/${encodeURIComponent(username(contact.telegram))}`,
+      icon: `<path d="M21.500 3.200 2.300 10.700c-.8.3-.8 1.400 0 1.700l4.700 1.600L18 6.800l-8.600 8.500-.3 4.600c0 .7.8 1 1.300.5l2.600-2.500 4.600 3.400c.6.400 1.400.1 1.500-.6L22.800 4.300c.2-.8-.6-1.400-1.300-1.100Z"/>`,
+    },
+  ];
+  const chatHtml = ({ label, link, icon }) => {
+    const inside = `<i><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i><b>${label}</b>`;
+    return link
+      ? `<li><a class="chat" href="${safe(link)}" target="_blank" rel="noopener">${inside}</a></li>`
+      : `<li><span class="chat">${inside}<small>${say("Coming soon")}</small></span></li>`;
+  };
+  // An eye of the tooth: "look" moves the pupil a little and "lid" closes the eye (see style.css)
+  const eyeHtml = (id, [x, y, width, height], pupil, light, lid) => `
+          <clipPath id="${id}"><ellipse cx="${x}" cy="${y}" rx="${width + 2}" ry="${height + 2}"/></clipPath>
+          <g clip-path="url(#${id})">
+            <ellipse cx="${x}" cy="${y}" rx="${width}" ry="${height}" fill="#dbe3ea"/>
+            <g class="look">${pupil}${light}</g>
+            <path class="lid" fill="${lid}" stroke="#10243d" stroke-width="9" d="M${x - width - 12} ${y - 1.3 * height}h${2 * width + 24}v${1.7 * height}q${-width - 12} ${height} ${-2 * width - 24} 0Z"/>
+          </g>`;
+  const helpHtml = (h) => `
+    <section class="help" id="contact">
+      <svg class="help-waves" viewBox="0 0 2000 520" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#4a667f" d="M0 340C150 430 300 474 500 496 700 514 860 512 1010 520H0Z"/>
+        <path fill="#d9e3eb" fill-opacity="0.35" d="M1000 520C1380 470 1620 262 2000 150V262C1690 340 1480 490 1130 520Z"/>
+        <path fill="#4a667f" d="M1090 520C1470 486 1680 330 2000 252V400C1790 420 1610 500 1400 520Z"/>
+        <path fill="#2b4054" d="M1370 520C1610 498 1790 404 2000 384V520Z"/>
+      </svg>
+      <div class="wrap help-parts">
+        <div class="help-words">
+          <${h}>${say(texts.helpTitle)}</${h}>
+          <p>${say(texts.helpText)}</p>
+          <ul class="chats">${list(chats, chatHtml)}</ul>
+        </div>
+        <div class="helper" aria-hidden="true">
+          <canvas width="652" height="526"></canvas>
+          <img src="images/help-tooth.webp" width="1000" height="947" alt="">
+          <svg viewBox="0 0 1200 1136">
+            ${eyeHtml("eyeLeft", [256, 297, 51, 58], `<ellipse cx="263" cy="299" rx="41" ry="50" fill="#27303f"/><path fill="#46587a" opacity="0.6" d="M225 312a41 50 0 0 0 52 34C250 343 234 332 225 312Z"/>`, `<ellipse cx="236" cy="272" rx="14" ry="18" fill="#dfe8f1"/>`, "#0b63b2")}
+            ${eyeHtml("eyeRight", [509, 304, 64, 59], `<ellipse cx="503" cy="306" rx="51" ry="54" fill="#231f2c"/>`, `<ellipse cx="477" cy="284" rx="15" ry="17" fill="#cfdae6"/>`, "#0b60b2")}
+          </svg>
+        </div>
+      </div>
+    </section>`;
+
   /* ---------- Pages ---------- */
   const pages = {
     // The long home page: the banner, then every page in the order of the menu
@@ -714,7 +819,7 @@ function drawSite(content, preview) {
           ${servicesHtml("h4")}
         </div>
         <div class="tone-packages" id="packages"><div class="wrap long-part">
-          <div class="intro"><h3>${say("Packages")}</h3><p>${say(texts.packagesLead)}${gap}${intros.packages[1]}</p></div>
+          <div class="intro"><h3>${say("Our Package")}</h3><p>${say(texts.packagesLead)}${gap}${intros.packages[1]}</p></div>
           ${packagesHtml("h4", "h5")}
         </div></div>
       </section>
@@ -722,11 +827,6 @@ function drawSite(content, preview) {
       <section class="long dark tone-about" id="about"><div class="wrap long-part">
         <div class="intro"><h2>${intros.about[0]}</h2><p>${t(texts.aboutLead) ? `<b>${say(texts.aboutLead)}${fullStop}</b>${gap}` : ""}${intros.about[1]}</p></div>
         ${teamHtml("h3")}
-      </div></section>
-
-      <section class="long tone-contact" id="contact"><div class="wrap long-part">
-        <div class="intro"><h2>${intros.contact[0]}</h2><p>${intros.contact[1]}</p></div>
-        <div class="two">${contactHtml("h3", "#booking", "#maps")}</div>
       </div></section>
 
       <section class="long dark tone-maps" id="maps"><div class="wrap long-part">
@@ -756,9 +856,7 @@ function drawSite(content, preview) {
       <div class="wrap">${teamHtml("h2")}</div>
       ${bookingStrip}`,
 
-    contact: () => `
-      ${top(...intros.contact)}
-      <div class="wrap section two">${contactHtml("h2", "booking.html", "maps.html")}</div>`,
+    contact: () => helpHtml("h1"),
 
     maps: () => `
       ${top(...intros.maps)}
@@ -773,44 +871,7 @@ function drawSite(content, preview) {
       ${popupHtml}`,
   };
 
-  /* ---------- Footer ----------
-     Messenger, Telegram and Phone come from the contact details.
-     An empty one shows "Coming soon" and is not a link. */
-  const socials = [
-    {
-      label: "Messenger",
-      text: t("Chat with us"),
-      link: contact.messenger && `https://m.me/${encodeURIComponent(username(contact.messenger))}`,
-      icon: `<path fill-rule="evenodd" d="M12 2C6.400 2 2 6.100 2 11.500c0 2.900 1.200 5.400 3.300 7.100V22l3.100-1.700c1.100.3 2.300.5 3.600.5 5.600 0 10-4.100 10-9.400S17.600 2 12 2Zm-6 12 5.200-5.500 2.700 2.700L18 8.500 12.900 14l-2.700-2.700L6 14Z"/>`,
-    },
-    {
-      label: "Telegram",
-      text: t("Chat with us"),
-      link: contact.telegram && `https://t.me/${encodeURIComponent(username(contact.telegram))}`,
-      icon: `<path d="M21.500 3.200 2.300 10.700c-.8.3-.8 1.400 0 1.700l4.700 1.600L18 6.800l-8.600 8.500-.3 4.600c0 .7.8 1 1.300.5l2.600-2.500 4.600 3.400c.6.400 1.400.1 1.500-.6L22.800 4.300c.2-.8-.6-1.400-1.300-1.100Z"/>`,
-    },
-    {
-      label: "Phone",
-      text: contact.phone,
-      link: contact.phone && `tel:${digits(contact.phone)}`,
-      icon: `<path d="M6.600 10.800a15.100 15.100 0 0 0 6.600 6.600l2.200-2.200c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1l-2.300 2.200Z"/>`,
-    },
-  ];
-  const socialHtml = ({ label, text, link, icon }) => {
-    const inside = `<i><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i><span><b>${say(label)}</b>${link ? safe(text) : say("Coming soon")}</span>`;
-    if (!link) return `<li><span class="social">${inside}</span></li>`;
-    const newTab = link.startsWith("https") ? 'target="_blank" rel="noopener"' : "";
-    return `<li><a class="social" href="${safe(link)}" ${newTab}>${inside}</a></li>`;
-  };
-
-  const footer = `
-    <footer id="footer"><div class="wrap foot">
-      <a class="foot-logo" href="index.html"><img src="images/Logo/L3.png" width="377" height="349" alt="${say("{name}, home", { name: clinic })}"></a>
-      <ul class="socials" aria-label="${say("Contact")}">${list(socials, socialHtml)}</ul>
-      <small>© ${new Date().getFullYear()} ${safe(clinic)}</small>
-    </div></footer>`;
-
-  const html = `${header}<main id="main">${pages[page]()}</main>${footer}`;
+  const html = `${header}<main id="main">${pages[page]()}</main>${page === "contact" ? "" : `<footer>${helpHtml("h2")}</footer>`}`;
   document.querySelectorAll("body > :is(.skip, .bar, main, footer)").forEach((part) => part.remove());
   document.body.insertAdjacentHTML("afterbegin", html);
 
@@ -881,7 +942,7 @@ function drawSite(content, preview) {
     }
   }, { signal });
   document.addEventListener("click", (event) => {
-    if (!bar.contains(event.target) || event.target.closest(".drop a")) setMenu(false);
+    if (!bar.contains(event.target) || event.target.closest('.drop a, .top[href^="#"]')) setMenu(false);
   }, { signal });
   isPhone.addEventListener("change", () => setMenu(false), { signal });
 
@@ -1142,6 +1203,7 @@ function drawSite(content, preview) {
 
   const hero = document.querySelector(".hero");
   if (hero) waveFlags([...hero.querySelectorAll(".flag")], signal);
+  waveCape(document.querySelector(".helper canvas"), signal);
 
   // The About Us text has the same lines on every screen
   keepLines([...document.querySelectorAll(page === "about" ? ".page-top p" : ".tone-about .intro:first-child p")], signal);
@@ -1203,7 +1265,7 @@ function drawSite(content, preview) {
    (see style.css). If this does not work, everything is simply visible. */
 const ARRIVING = `.intro > *, .jump a, .service > *, tbody tr, .package-group > :first-child, .package,
   .team > :not(ul), .person, .team-photos li, .two > :not(.intro), #bookingForm > *, .branch > h2, .branch > h3, .map, .map-foot, .strip,
-  .foot > :not(ul), .socials li`;
+  .help-words > :not(ul), .chats li`;
 
 function bringIn(signal, skipSeen) {
   if (!window.IntersectionObserver || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -1255,6 +1317,17 @@ const AGES = [
   { key: "adult", label: "Adult", years: "18–49", icon: '<circle cx="24" cy="16" r="9.500"/><path d="M14.500 15c5 0 9-2 11-5 2 3 4.500 4.500 8 5"/><path d="M20.500 19.500c2 2 5 2 7 0"/><path d="M7 43c0-9 6-13 12-13l5 5 5-5c6 0 12 4 12 13"/><path d="m24 35-2 8h4Z"/>' },
   { key: "senior", label: "Senior", years: "50+", icon: '<circle cx="24" cy="25" r="15"/><path d="M9.500 21c-4-3-1-9 3-8M38.500 21c4-3 1-9-3-8"/><circle cx="18" cy="24" r="4.500"/><circle cx="30" cy="24" r="4.500"/><path d="M22.500 24h3M19 33.500c3 2.500 7 2.500 10 0"/><path d="M18 14.500c4-1.500 8-1.500 12 0"/>' },
 ];
+
+/* ---------- The icons of the services in "What do you need?" ----------
+   Found by the id of the service, so a new name in the admin page keeps the icon.
+   A service without an icon here shows the tooth of the logo. The colors are in style.css. */
+const SERVICE_ICONS = {
+  "kid-patient": '<path class="tint" d="M24 13.500c-3-1.700-5.700-2.500-8.500-2.500C9.500 11 6 15 6 20.500c0 4.500 2 7.500 3 12 1 4.700 1.700 9.500 5.200 9.500 4 0 3.600-7.500 9.800-7.500s5.800 7.500 9.800 7.500c3.500 0 4.200-4.800 5.200-9.500 1-4.500 3-7.500 3-12 0-5.500-3.500-9.500-9.500-9.500-2.800 0-5.500.8-8.500 2.500Z"/><path d="M24 13.500c-4.500-5 2.500-10.500 5-5.500"/><path d="M17.500 21v.1M30.500 21v.1" stroke-width="4"/><path d="M18.500 26c2 4 9 4 11 0"/>',
+  "general-service": '<path class="tint" d="M21 9.500C18 7.800 15.500 7 13 7 7.500 7 4 11 4 16.500c0 4.700 2 7.700 3 12.500 1 5 1.700 12 5 12 4 0 3-11.500 9-11.500S26 41 30 41c3.300 0 4-7 5-12 1-4.800 3-7.800 3-12.500C38 11 34.500 7 29 7c-2.500 0-5 .8-8 2.500Z"/><path class="gap" d="m35.700 37.500 6.800 7.500"/><circle class="gap" cx="30.500" cy="31.500" r="8"/><path d="m35.700 37.500 6.800 7.500" stroke-width="3"/><circle class="white" cx="30.500" cy="31.500" r="8"/><path d="M26.500 31.500a4 4 0 0 1 4-4"/>',
+  implant: '<path class="tint" d="M29.500 6.200c-3 1.700-6.500-1.200-9.300-2.700C17.500 2 11 1.800 8.800 8c-2 6 1.700 15.300 4.700 18.500 2.700 2.800 6.500.3 10.500.3s7.800 2.500 10.500-.3C37.500 23.300 41.200 14 39.200 8 37 1.800 31 2.200 27.500 3.800"/><path d="M13 13c-.3-3 .7-5.300 3-6"/><path d="M17.500 31.500h13" stroke-width="3"/><path d="m18.500 37.500 11-2.500M19.500 42l9-2M21.500 46l5.500-1.200" stroke-width="2.800"/>',
+  ortho: '<path class="tint" d="M15.500 14.500C22 13.500 27 7 34 7c5.500 0 9 4 9 9.500 0 4.500-2 8-3 12.500-1 5-1.700 13-5.200 13C30.500 42 30.500 30.500 24 30.500S17.500 42 13.200 42C9.700 42 9 34 8 29 7 24.500 5 21 5 16.500 5 11 8.500 7 14 7c3.500 0 6 1.300 9 3"/><path d="M5 21.500c10 3.500 28 3.500 38 0"/><rect class="white" x="8.300" y="19.500" width="5.600" height="7.500" rx="1.800"/><rect class="white" x="16.900" y="20" width="5.600" height="7.500" rx="1.800"/><rect class="white" x="25.500" y="20" width="5.600" height="7.500" rx="1.800"/><rect class="white" x="34.100" y="19.500" width="5.600" height="7.500" rx="1.800"/>',
+  crown: '<path class="tint" d="M24 4.500C21.500 2.500 19.500 2 17.300 2 12 2 8.700 6 9.400 11l1.600 9c4-4.300 22-4.300 26 0l1.600-9C39.300 6 36 2 30.700 2 28.500 2 26.500 2.500 24 4.500Z"/><path d="M11 20c.5 1.800 3 3 6.500 3.500M37 20c-.5 1.800-3 3-6.500 3.500"/><path d="M13.500 10.500c0-2.500 1.500-4 4-4"/><path class="tint" d="M15.500 28c2-1.500 2.500-3 2.500-5.500 0-1.800.8-2.500 2.500-2.500h7c1.700 0 2.500.7 2.500 2.500 0 2.500.5 4 2.500 5.500"/><path d="M11.500 28h25l-2.800 6.500c-.7 5-1.500 8-3 10.500-1 1.600-3.200 1-3.200-1 0-5-.8-9-3.500-9s-3.500 4-3.500 9c0 2-2.200 2.600-3.200 1-1.500-2.500-2.300-5.500-3-10.500Z"/>',
+};
 
 /* ---------- Booking times ----------
    Patients can choose 8:00 AM to 6:00 PM, every 15 minutes. The clinic works from 8 AM to 7 PM. */
@@ -1466,7 +1539,7 @@ const complete = (data) => ({
   team: window.realTeam(data?.team || window.SITE.team),
   packageGroups: window.realPackages(data?.packageGroups || window.SITE.packageGroups),
   branches: window.realBranches(data?.branches || window.SITE.branches),
-  contact: { ...window.SITE.contact, ...data?.contact },
+  contact: window.realContact(data?.contact),
   home: { ...window.SITE.home, ...data?.home },
   texts: window.realTexts(data?.texts),
 });

@@ -33,7 +33,7 @@ const PREVIEW_PLACE = {
   contact: "contact",
   maps: "maps",
   booking: "booking",
-  name: "footer",
+  name: "maps",
 };
 const LANGUAGES = { en: "English", km: "ខ្មែរ", zh: "中文" };
 const WEBSITE_PICTURES = ["images/tooth-3d.webp"];
@@ -92,7 +92,7 @@ function text(value) {
 function prepare(data) {
   const first = window.SITE;
   const site = { ...first, ...copy(data || {}) };
-  const contact = { ...first.contact, ...site.contact };
+  const contact = window.realContact(site.contact);
   const home = { ...first.home, ...site.home };
   const texts = window.realTexts(site.texts);
   return {
@@ -1201,17 +1201,18 @@ function contactPage() {
   const { hours } = content.contact;
   return `
     <div class="card">
-      <h2>Text above the contact details</h2>
-      ${languageField("texts.contact", "Text", { max: 400, long: true })}
+      <h2>Banner at the bottom of every page</h2>
+      ${languageField("texts.helpTitle", "Title", { max: 80 })}
+      ${languageField("texts.helpText", "Text", { max: 200 })}
       ${languageHint}
     </div>
     <div class="card">
       <h2>Phone and chat</h2>
-      <p class="hint">Leave something empty if you do not have it. The website then shows "Coming soon" or hides it.</p>
+      <p class="hint">Messenger and Telegram are the two buttons in the banner. The others are on the booking page.</p>
       ${textField("contact.phone", "Phone number", { max: 40, type: "tel" })}
       ${textField("contact.whatsapp", "WhatsApp", { max: 40, type: "tel", hint: "With the country code, for example 855..." })}
-      ${textField("contact.telegram", "Telegram", { hint: "Your Telegram username, without @." })}
-      ${textField("contact.messenger", "Messenger", { hint: "Your Facebook page username, the last part of your m.me link." })}
+      ${textField("contact.telegram", "Telegram", { hint: "Your Telegram username or your t.me link." })}
+      ${textField("contact.messenger", "Messenger", { hint: "Your m.me link, or the last part of it." })}
       ${textField("contact.email", "Email", { type: "email" })}
       ${textField("contact.facebook", "Facebook page", { max: 300, hint: "The full link, starting with https://" })}
     </div>
@@ -1232,13 +1233,7 @@ function contactPage() {
     <div class="card">
       <h2>Address</h2>
       ${languageField("contact.address", "Address", { max: 300, long: true })}
-      <p class="hint">If empty, Contact Us shows the address of each branch. Change the branches and their maps at "Maps" in the menu.</p>
-    </div>
-    <div class="card">
-      <h2>Booking box, on the contact page</h2>
-      ${languageField("texts.visitTitle", "Title")}
-      ${languageField("texts.visitText", "Text", { max: 300 })}
-      ${languageHint}
+      <p class="hint">If empty, the booking page shows the address of each branch. Change the branches and their maps at "Maps" in the menu.</p>
     </div>`;
 }
 
@@ -1322,7 +1317,7 @@ function namePage() {
   return `
     <div class="card">
       <h2>Clinic name</h2>
-      <p class="hint">Visitors see it at the bottom of every page, in the browser tab and in some texts.</p>
+      <p class="hint">Visitors see it in the browser tab and in some texts.</p>
       ${languageField("name", "Name")}
       ${languageHint}
     </div>`;
