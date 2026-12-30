@@ -108,12 +108,14 @@ function prepare(data) {
       ...Object.fromEntries(["small", "title", "noteTitle", "text", "welcomeTitle", "welcome"].map((key) => [key, text(home[key])])),
     },
     texts: Object.fromEntries(Object.keys(first.texts).map((key) => [key, text(texts[key])])),
-    services: site.services.map((service) => ({
+    services: window.realServices(site.services).map((service) => ({
       ...service,
       name: text(service.name),
       short: text(service.short),
       text: text(service.text),
-      prices: service.prices.map((row) => ({ name: text(row.name), price: row.price })),
+      picture: service.picture || "",
+      priceTitle: text(service.priceTitle),
+      prices: service.prices.map((row) => ({ name: text(row.name), count: row.count || "", price: row.price })),
     })),
     packageGroups: window.realPackages(site.packageGroups).map((group) => ({
       title: text(group.title),
@@ -766,8 +768,6 @@ const languageField = (path, label, { max = 120, long = false } = {}) => `
   </div>`;
 
 const BACKGROUND = 1600; // background pictures are kept bigger than photos of people
-const backgroundHint =
-  "It fills the space behind the words. 1200 x 1000 pixels is best. Keep the important part in the top half: the words are at the bottom.";
 
 const pictureField = (path, label, { hint = "", size = 1000 } = {}) => `
   <div class="field full">${label}
@@ -871,26 +871,29 @@ const googleMap = (code) => code.match(/https:\/\/www\.google\.com\/maps\/embed\
 const EDITORS = {
   service: {
     name: "service",
-    create: () => ({ id: newId("service"), name: empty(), short: empty(), text: empty(), picture: "", prices: [] }),
+    create: () => ({ id: newId("service"), name: empty(), short: empty(), text: empty(), picture: "", priceTitle: empty(), prices: [] }),
     form: () => `
       ${languageField("draft.name", "Name")}
       ${languageField("draft.short", "Short text", { max: 160 })}
       ${languageField("draft.text", "Description", { max: 800, long: true })}
-      ${pictureField("draft.picture", "Background picture", { hint: backgroundHint, size: BACKGROUND })}
+      ${pictureField("draft.picture", "Picture", { hint: "It stands on the card, and above the price list. 1200 x 800 pixels is best. Keep the important part in the middle.", size: BACKGROUND })}
       <h2>Price list</h2>
-      <p class="hint">Write a price like $20, $20 to $40 or From $20. Leave it empty to show "Ask us".</p>
+      ${languageField("draft.priceTitle", "Title of the price list")}
+      <p class="hint">Khmer and English show together. Leave the title empty to use the name of the service.</p>
+      <p class="hint">Write a price like $20, $20 - $40 or From $20. Leave it empty to show "Ask us".</p>
       ${draft.prices
         .map(
           (row, index) => `
         <div class="card small-card">
           ${languageField(`draft.prices.${index}.name`, `Treatment ${index + 1}`)}
+          ${textField(`draft.prices.${index}.count`, "How many (like 1, or upper & lower)", { max: 30 })}
           ${textField(`draft.prices.${index}.price`, "Price", { max: 40 })}
           <button type="button" class="button danger" data-line-remove="prices" data-index="${index}">Remove treatment</button>
         </div>`,
         )
         .join("")}
       <button type="button" class="button" data-line-add="prices">Add treatment</button>`,
-    lines: { prices: () => ({ name: empty(), price: "" }) },
+    lines: { prices: () => ({ name: empty(), count: "", price: "" }) },
     clean: (item) => (item.prices = item.prices.filter((row) => english(row.name))),
   },
   package: {
@@ -933,7 +936,7 @@ const EDITORS = {
       ${languageField("draft.name", "Name")}
       ${languageField("draft.address", "Address", { max: 300, long: true })}
       <label class="full">Phone <input data-field="draft.phone" maxlength="60" value="${safe(draft.phone)}" placeholder="Phone number of this branch">
-        <span class="hint">The website shows it at Maps. Patients get it on Telegram when you confirm their booking. For two numbers, write "/" between them. When this is empty, the first number of this branch is used.</span>
+        <span class="hint">The website shows it at Maps. Patients get it on Telegram when you confirm their booking. For two numbers, write "/" between them: the website writes (Telegram) after the last one. When this is empty, the first number of this branch is used.</span>
       </label>
       <label class="full">${draft.map ? "New Google map" : "Google map"}
         <textarea data-field="draft.paste" maxlength="5000" spellcheck="false" placeholder="&lt;iframe src=&quot;https://www.google.com/maps/embed?pb=...">${safe(draft.paste || "")}</textarea>
@@ -967,6 +970,7 @@ function openEditor(kind, path, index) {
 
 get("editPopup").addEventListener("close", () => {
   editing = null;
+  if (page === "services") showInPreview("services"); // closes the price list in the preview
   previewSoon();
 });
 
@@ -1242,9 +1246,9 @@ function mapsPage() {
   const { branches } = content;
   return `
     <div class="card">
-      <h2>Text above the maps</h2>
-      ${languageField("texts.maps", "Text", { max: 300 })}
-      <p class="hint">Keep {name}. The website writes the clinic name there.</p>
+      <h2>Opening hours under the maps</h2>
+      ${languageField("texts.branchHours", "Text", { max: 100 })}
+      <p class="hint">The website shows it under the map of each branch.</p>
       ${languageHint}
     </div>
     <div class="card">
@@ -1644,6 +1648,7 @@ function checkPicture(bitmap, done, size) {
 const BOOKING_STATUS = { new: "New", confirmed: "Confirmed", done: "Done", cancelled: "Cancelled" };
 const SPOKEN = { en: "English", km: "Khmer", zh: "Chinese" };
 const AGES = { kid: "Baby & Kids", teen: "Teenager", adult: "Adult", senior: "Senior" }; // the same as in site.js
+const GENDERS = { male: "Male", female: "Female" };
 // Bookings from before the groups changed keep the years the patient saw
 const OLD_YEARS = { kid: "0–12", teen: "13–19", adult: "20–64", senior: "65+" };
 // "14:15" is shown as 2:15 PM. The same in site.js
@@ -1839,6 +1844,7 @@ function bookingHtml(booking, open) {
   const sent = new Date(booking.created).toLocaleString("en-GB", { ...CLINIC_TIME, dateStyle: "medium", timeStyle: "short" });
   const day = dayName(booking.day, WEEKDAY);
   const age = AGES[booking.age] && safe(`${AGES[booking.age]} (${booking.ageYears || OLD_YEARS[booking.age]})`); // older bookings have no age
+  const gender = GENDERS[booking.gender]; // older bookings have no gender
   const status = Object.entries(BOOKING_STATUS)
     .map(([key, name]) => `<option value="${key}" ${key === booking.status ? "selected" : ""}>${name}</option>`)
     .join("");
@@ -1846,7 +1852,7 @@ function bookingHtml(booking, open) {
     <details class="order" data-booking="${booking.id}" ${open ? "open" : ""}>
       <summary>
         <b class="order-number">${bookingNumber(booking)}<small>Sent ${dayName(sentDay(booking))}</small></b>
-        <span class="order-name">${safe(booking.name)}<small>${age ? `${age} · ` : ""}${safe(booking.service)}${booking.branch ? ` · ${safe(booking.branch)}` : ""}${booking.telegram === "yes" ? " · Telegram ✓" : ""}</small></span>
+        <span class="order-name">${safe(booking.name)}<small>${age ? `${age} · ` : ""}${gender ? `${gender} · ` : ""}${safe(booking.service)}${booking.branch ? ` · ${safe(booking.branch)}` : ""}${booking.telegram === "yes" ? " · Telegram ✓" : ""}</small></span>
         <b class="visit"><small>Visit</small>${safe(day)}, ${safe(clockTime(booking.time))}</b>
         <span class="order-status ${booking.status}">${BOOKING_STATUS[booking.status]}</span>
       </summary>
@@ -1854,6 +1860,7 @@ function bookingHtml(booking, open) {
         <dl>
           <dt>Phone</dt><dd><a href="tel:${callNumber(booking.phone)}">${safe(booking.phone)}</a></dd>
           ${age ? `<dt>Age</dt><dd>${age}</dd>` : ""}
+          ${gender ? `<dt>Gender</dt><dd>${gender}</dd>` : ""}
           <dt>For</dt><dd>${safe(booking.service)}</dd>
           ${booking.branch ? `<dt>Branch</dt><dd>${safe(booking.branch)}</dd>` : ""}
           <dt>Visit</dt><dd>${safe(day)}, ${safe(clockTime(booking.time))}</dd>
@@ -2009,6 +2016,7 @@ function addExampleBooking() {
       branch: english(content.branches[0]?.name || empty()),
       age: "adult",
       ageYears: "18–49",
+      gender: "female",
     },
   ]);
   loadBookings();

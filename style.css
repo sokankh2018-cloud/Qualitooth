@@ -204,34 +204,29 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .long-sub { margin-top: clamp(44px, 5vw, 68px); }
 .intro { max-width: 680px; }
 .intro p { margin-top: 16px; }
+.intro.center { margin-inline: auto; text-align: center; }
 .intro b { color: var(--navy); font-weight: 600; }
 .text-link { text-decoration: underline; text-underline-offset: 4px; }
-.long .jump { padding-top: 28px; }
-.long .service .lead { margin-bottom: 0; color: var(--navy); font-weight: 600; }
-.long .service .lead + p { margin-top: 8px; }
-.long .service:last-child, .long .package-group:last-child, .long .team:last-child { padding-bottom: 0; }
+.long .package-group:last-child, .long .team:last-child { padding-bottom: 0; }
 .long .package-group, .long .team { padding-top: clamp(40px, 5vw, 60px); }
 .long .intro + .two, .long .intro + .map, .long .intro + .branches { margin-top: 40px; }
 
 /* Home page: one color for each topic. Change the background colors here. */
-.tone-care { background: #f1f5f8; --line: #d3dee7; }
+.tone-care { background: #f1f5f8; --line: #d3dee7; overflow-x: clip; }
+.wheel-page { padding-block: 28px 72px; }
 .tone-packages { background: #d9e3eb; }
 .tone-about { background: #2b4054; }
 .tone-maps { background: #4a667f; }
 .tone-booking { background: #d3e7e2; }
 
 .long { --navy: #2b4054; --blue: #4a667f; }
-.long .package, .long .card, .tone-care .jump a:not(:hover) { background: var(--white); }
-.tone-care table { background: var(--white); border-radius: var(--radius); padding: 26px 30px 14px; border-collapse: separate; border-spacing: 0; }
-.tone-care tbody tr:last-child td { border-bottom: 0; }
+.long .package, .long .card { background: var(--white); }
 /* White words on the two dark topics */
 .long.dark { --navy: #ffffff; color: #e8eff5; }
 .dark .button { color: #2b4054; }
 .dark .button:hover { background: #d9e3eb; }
 .dark .person { background: #58758c; }
 .dark .map-empty { background: #f1f5f8; color: var(--grey); }
-.jump a { display: block; padding: 10px 20px; border-radius: var(--radius); background: var(--sand-light); color: var(--navy); font-weight: 600; font-size: 16px; }
-.jump a:hover { background: var(--navy); color: var(--white); }
 
 /* ---------- Blue box with the booking button ---------- */
 .strip {
@@ -241,18 +236,80 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .strip h2 { color: inherit; }
 .strip p { margin-top: 10px; }
 
-/* ---------- Service and price list ---------- */
-.jump { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 40px; }
-.service { display: grid; grid-template-columns: 1fr 1.35fr; gap: 32px 72px; padding-block: clamp(48px, 6vw, 80px); border-bottom: 1px solid var(--line); }
-.service:last-child { border: 0; }
-.service p { margin: 16px 0 26px; max-width: 44ch; }
-table { width: 100%; border-collapse: collapse; align-self: start; }
-th { text-align: left; color: var(--navy); font-weight: 600; padding: 0 0 12px; border-bottom: 2px solid var(--blue); }
-td { padding: 15px 0; border-bottom: 1px solid var(--line); }
-th:last-child, td:last-child { text-align: right; padding-left: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-td b { color: var(--navy); font-weight: 700; }
-.see-more { display: none; gap: 8px; } /* only on a phone */
-.see-more[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+/* ---------- Service and price list: the wheel ----------
+   site.js (serviceWheel) gives each card its place, size and blur. --back: 0 is in front, 1 is behind */
+.wheel-tabs { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 28px; }
+.wheel-tabs button { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 22px 6px 12px; border: 2px solid var(--white); border-radius: var(--radius); background: var(--white); color: #2b4054; font-weight: 600; white-space: nowrap; }
+.wheel-tabs :is(svg, img) { width: 36px; height: 36px; }
+.wheel-tabs button:hover { border-color: color-mix(in srgb, var(--blue) 45%, white); }
+.wheel-tabs button[aria-pressed="true"] { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, white); }
+.service-wheel .service-icon { fill: none; stroke: var(--blue); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* The color of each service, the same as in the menu */
+.service-wheel [data-service="kid-patient"] { --blue: #e0842b; }
+.service-wheel [data-service="general-service"] { --blue: #1f8a7d; }
+.service-wheel [data-service="implant"] { --blue: #6a5bb8; }
+.service-wheel [data-service="ortho"] { --blue: #cc5570; }
+.service-wheel [data-service="crown"] { --blue: #b3780f; }
+
+.wheel-cards { position: relative; display: grid; justify-content: center; grid-template-columns: 400px; margin: 104px 0 72px; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; cursor: grab; }
+.wheel-cards:active { cursor: grabbing; }
+/* the round plate */
+.wheel-cards::before { content: ""; position: absolute; left: 50%; bottom: -48px; width: min(1280px, 104%); height: 300px; transform: translateX(-50%); border: 3px solid #c6d4df; border-radius: 50%; background: #e6edf3; }
+/* All cards are in the same place. Only the card inside moves, so a link to a service finds the wheel */
+.service { position: relative; grid-area: 1 / 1; pointer-events: none; scroll-margin-top: 190px; }
+.service-card { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: var(--radius); background: var(--white); box-shadow: 0 10px 30px #2b405424; pointer-events: auto; cursor: pointer; }
+.service-card::after { content: ""; position: absolute; inset: 0; background: #e4ebf1; opacity: calc(var(--back, 0) * 0.4); pointer-events: none; }
+.service-photo { position: relative; aspect-ratio: 400 / 215; background: #d9e3eb; }
+.service-photo > img { width: 100%; height: 100%; object-fit: cover; }
+.service-photo span { position: absolute; right: 24px; bottom: -30px; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: var(--white); box-shadow: 0 6px 16px #2b405422; }
+.service-photo span > * { width: 48px; height: 48px; }
+.service-card :is(h2, h4) { margin: 0; padding: 32px 28px 18px; font-size: 42px; line-height: 1.15; letter-spacing: -0.02em; color: #2b4054; overflow-wrap: anywhere; }
+.see-more { display: flex; align-items: center; justify-content: center; gap: 8px; margin: auto 28px 0; padding: 15px 0 19px; border-top: 1px solid var(--sand); color: #4a667f; font-weight: 700; }
+.see-more .chevron, .wheel-buttons .chevron { transform: rotate(-90deg); }
+.see-more:focus-visible { outline-offset: -4px; border-radius: 12px; }
+
+.wheel-buttons { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 26px; }
+.wheel-buttons button { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--white); color: #2b4054; box-shadow: 0 6px 18px #2b405426; transition: background 0.2s, color 0.2s; }
+.wheel-buttons button:hover { background: #2b4054; color: var(--white); }
+.wheel-buttons .chevron { width: 18px; height: 18px; }
+.wheel-buttons [data-step="-1"] .chevron { transform: rotate(90deg); }
+.wheel-buttons span { display: flex; gap: 9px; }
+.wheel-buttons i { width: 10px; height: 10px; border-radius: 10px; background: #b9c7d3; transition: width 0.3s, background 0.3s; }
+.wheel-buttons .on { width: 30px; background: #2b4054; }
+.alone :is(.wheel-tabs, .wheel-buttons) { display: none; }
+
+/* ---------- The price list that "See more" opens ----------
+   The list scrolls, the picture and the Book button stay in their place */
+.service-popup { width: min(660px, 100% - 40px); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); padding: 0; overflow: hidden; }
+.service-popup[open] { display: flex; flex-direction: column; }
+.service-popup > img { flex: none; width: 100%; height: clamp(110px, 17vh, 170px); object-fit: cover; object-position: 50% 45%; }
+.price-list { overflow-y: auto; overscroll-behavior: contain; padding: 20px 28px 14px; }
+.price-list > p { margin: 0 0 34px; font-size: 17px; line-height: 1.5; }
+.service-popup > .popup-close + .price-list { padding-top: 66px; } /* without a picture */
+.price-frame { --row: #4f6f8a; position: relative; padding: 26px 20px 10px; border: 3px solid #58758c; border-radius: 4px; }
+.price-frame, .price-frame :lang(km), .price-frame :lang(zh) { font-family: "Work Sans", "Kantumruy Pro", "Noto Sans Khmer", "PingFang SC", "Microsoft YaHei", sans-serif; }
+.price-frame h2 { position: absolute; top: 0; left: 18px; max-width: calc(100% - 30px); padding: 0 12px; transform: translateY(-50%); background: var(--white); color: var(--row); font-size: 23px; font-weight: 700; line-height: 1.3; letter-spacing: 0; white-space: nowrap; }
+.price-frame :is(b, i) { font-weight: inherit; font-style: normal; }
+.price-frame table { width: 100%; border-collapse: collapse; }
+.price-frame td { padding: 6px 0; color: var(--row); font-size: 16px; font-weight: 500; line-height: 1.4; }
+.price-frame td:first-child { width: 100%; }
+.price-frame td b { font-size: 18px; font-weight: 700; }
+.price-frame td:nth-child(2) { padding-inline: 12px; font-size: 14px; font-weight: 600; line-height: 1.2; text-align: center; }
+.price-frame td span { display: inline-block; }
+.price-frame td:nth-child(2) span { width: max-content; max-width: 4.8em; }
+.price-frame td:last-child { font-size: 21px; font-weight: 700; text-align: right; white-space: nowrap; }
+/* Kid Patient has the colors of the clinic's own list */
+#kid-patient-prices .price-frame { border-color: #f8c046; }
+#kid-patient-prices h2 { color: #eda81c; }
+#kid-patient-prices tr:nth-child(5n + 1) { --row: #4c82c6; }
+#kid-patient-prices tr:nth-child(5n + 2) { --row: #2f9a7a; }
+#kid-patient-prices tr:nth-child(5n + 3) { --row: #d9609a; }
+#kid-patient-prices tr:nth-child(5n + 4) { --row: #dd3b55; }
+#kid-patient-prices tr:nth-child(5n + 5) { --row: #d8521f; }
+.price-foot { position: relative; flex: none; padding: 12px 28px 24px; background: var(--white); box-shadow: 0 -12px 20px #ffffffeb; }
+.price-foot .button { width: 100%; background: #2b4054; }
+/* In the admin page the list stands over the preview while you change it */
+.preview .service-popup { position: fixed; z-index: 200; inset: 0; margin: auto; box-shadow: 0 0 0 100vmax #425e74b3; animation: none; }
 
 /* ---------- Packages ---------- */
 .package-group { padding-top: clamp(48px, 6vw, 76px); }
@@ -301,21 +358,6 @@ td b { color: var(--navy); font-weight: 700; }
 .includes { margin: 16px 0 24px; }
 .includes li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--sand); }
 .includes b { flex: none; color: var(--navy); font-variant-numeric: tabular-nums; }
-
-/* ---------- A service with its own background picture ----------
-   The words stand on a dark blue shade that is part of their own box, so they
-   are easy to read on every picture, also a white one. */
-.pictured {
-  position: relative; overflow: hidden; border-radius: var(--radius); background: #2b4054;
-  display: flex; flex-direction: column; justify-content: flex-end; min-height: 420px;
-}
-.back-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
-.words { position: relative; color: var(--white); padding: 96px 30px 30px; background: linear-gradient(#18263300, #182633c2 84px); }
-.pictured .words :is(h2, h3, h4, h5, .lead) { color: var(--white); }
-.pictured .words .button { color: #2b4054; }
-.pictured .words .button.line { color: var(--white); }
-.pictured :focus-visible { outline-color: var(--white); }
-.service .pictured { min-height: 500px; }
 
 /* ---------- Doctor and dentist: the card from "Asset 5.png" ---------- */
 .team { padding-top: clamp(48px, 6vw, 80px); }
@@ -367,6 +409,22 @@ td b { color: var(--navy); font-weight: 700; }
 .branch-phone { display: block; }
 .branch-phone a { display: inline-block; padding: 8px 0; white-space: nowrap; }
 .map-foot b { color: var(--navy); }
+/* Maps: the slide button above each map. The visitor slides the blue part to the right, and Google Maps opens.
+   --go is the place of the blue part, from 0 to 1 (see site.js) */
+@property --go { syntax: "<number>"; inherits: true; initial-value: 0; }
+.branch > .slide-title { margin-bottom: 14px; line-height: 1.25; letter-spacing: 0; }
+.slide { --go: 0; --knob: clamp(110px, 35cqw, 142px); container-type: inline-size; position: relative; display: block; overflow: hidden; width: max(50%, 300px); max-width: 100%; height: 54px; border-radius: 27px; background: linear-gradient(#ffffff, #edf3f8); box-shadow: inset 0 -10px 18px #0000001f, 0 10px 24px #1826334d; transition: --go 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.slide.moving { transition: none; cursor: grabbing; }
+.slide:focus-visible { outline-color: #ffc933; }
+.slide-knob { position: absolute; top: 5px; left: calc(5px + var(--go) * (100cqw - 10px - var(--knob))); display: flex; align-items: center; justify-content: space-between; width: var(--knob); height: 44px; padding: 0 5px 0 clamp(12px, 4cqw, 17px); border-radius: 22px; background: linear-gradient(100deg, #1d5f9e, #2f7fc2); color: #ffffff; font-size: clamp(13px, 4cqw, 15.5px); font-weight: 700; box-shadow: 0 4px 12px #18263359; cursor: grab; }
+.moving .slide-knob { cursor: inherit; }
+.slide-knob i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #ffffff; color: #1d5f9e; }
+.slide-knob svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.slide-name { position: absolute; inset: 0 14px 0 calc(var(--knob) + 5px); display: flex; align-items: center; justify-content: center; gap: 8px; opacity: calc(1 - 1.6 * var(--go)); }
+.slide-name svg { flex: none; width: 22px; fill: #e0483e; }
+.slide-name b { font-size: clamp(16px, 5.4cqw, 20px); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; background: linear-gradient(95deg, #1b4f86, #2f7fc2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html:lang(km) .slide-name b { line-height: 1.7; letter-spacing: 0; }
+.branch-hours { display: block; margin-bottom: 4px; }
 form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .full { grid-column: 1 / -1; }
 label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-content: start; font-weight: 600; font-size: 16px; color: var(--navy); }
@@ -454,6 +512,7 @@ dialog pre { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wra
 /* a click anywhere on the day or the time opens the calendar or the clock */
 #bookingForm ::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
 .ages { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.genders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .age { position: relative; justify-items: center; gap: 2px; padding: 16px 6px 14px; border: 2px solid transparent; border-radius: 20px; background: color-mix(in srgb, var(--blue) 9%, white); font-size: 15px; line-height: 1.3; text-align: center; cursor: pointer; transition: background 0.2s, border-color 0.2s, box-shadow 0.2s; }
 /* the real field covers the box, so the keyboard and the browser's messages work */
 .age input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
@@ -469,7 +528,10 @@ dialog pre { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wra
 .form-end { display: grid; gap: 12px; }
 .form-end .button { gap: 10px; width: 100%; min-height: 58px; font-size: 18px; }
 .form-end .button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.form-end p { text-align: center; }
+.form-end .confirm-note { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 16px; border: 1.5px solid var(--sand); border-radius: 18px; background: var(--sand-light); color: #2b4054; font-size: clamp(14px, 3.8vw, 17px); font-weight: 700; line-height: 1.35; text-align: left; }
+.confirm-note i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #2b4054; color: var(--white); }
+.confirm-note svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.confirm-note span { text-wrap: balance; }
 @media (max-width: 600px) {
   .form-part { grid-template-columns: minmax(0, 1fr); }
   .ages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -549,7 +611,7 @@ main > .help { display: grid; align-content: center; min-height: 100svh; margin-
 
 /* ---------- Normal text: one size in every topic ----------
    19px on a computer. It gets smaller on a small screen, but never under 12px. */
-.intro p, .page-top p, .service p, .packages-note, .team > p, .map-foot p, .strip p, .form-end p, .two .details { font-size: clamp(12px, (100vw - 26px) * 19 / 680, 19px); }
+.intro p, .page-top p, .packages-note, .team > p, .map-foot p, .strip p, .form-end p, .two .details { font-size: clamp(12px, (100vw - 26px) * 19 / 680, 19px); }
 
 /* ---------- Small laptop ---------- */
 @media (max-width: 1120px) {
@@ -592,15 +654,24 @@ main > .help { display: grid; align-content: center; min-height: 100svh; margin-
   .lang .top { height: 100%; font-size: 16px; }
   .item.lang .drop { position: absolute; top: calc(100% + 8px); padding: 12px; border-radius: var(--bar-radius); box-shadow: 0 18px 44px #425e7433; }
 
-  .service, .two { grid-template-columns: 1fr; gap: 36px; }
+  .two { grid-template-columns: 1fr; gap: 36px; }
 }
 
 @media (max-width: 700px) {
-  .page-top p, .service p { max-width: none; }
+  .page-top p { max-width: none; }
   /* the titles in the form, next to the smaller titles */
   #bookingForm .form-title { font-size: 17px; }
   /* small words, but still enough room for the finger */
   .intro .text-link, .branch-phone a { padding-block: 14px; }
+
+  /* less empty space above and under each topic */
+  .section, .long-part { padding-block: 28px 48px; }
+  .long-sub { margin-top: 36px; }
+  .long .intro + .branches { margin-top: 22px; }
+  /* a low map, with the clinic in the middle */
+  .map, .branch .map { height: auto; min-height: 160px; aspect-ratio: 2 / 1; }
+  .branch .map-foot { margin-top: 18px; }
+  .slide { width: 100%; }
 
   .branches { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .branch + .branch { margin-top: 52px; }
@@ -629,13 +700,34 @@ main > .help { display: grid; align-content: center; min-height: 100svh; margin-
   .hero-note { top: auto; bottom: 86px; width: 100%; font-size: 14px; text-wrap: balance; }
   .hero-note > span { font-size: 1.5em; }
 
-  /* Services: closed until the visitor taps "See more detail" */
-  .see-more { display: inline-flex; }
-  .service .button { padding-inline: 18px; }
-  .service:not(.open) { padding-block: 32px; }
-  .service:not(.open) :is(.service-text, table) { display: none; }
-  .service:not(.open) .buttons { margin-top: 20px; }
-  .service:not(.open) .pictured { min-height: 320px; }
+  /* Services: the wheel and the price list */
+  .wheel-tabs { flex-wrap: nowrap; justify-content: safe center; gap: 8px; margin-inline: -18px; padding: 16px 18px 4px; overflow-x: auto; scrollbar-width: none; }
+  .wheel-tabs button { gap: 6px; min-height: 40px; padding: 4px 13px 4px 7px; font-size: 13px; }
+  .wheel-tabs :is(svg, img) { width: 24px; height: 24px; }
+  .wheel-cards { grid-template-columns: min(264px, 74vw); margin: 58px 0 40px; }
+  .wheel-cards::before { bottom: -22px; width: 116%; height: 140px; }
+  .service { scroll-margin-top: 150px; }
+  .service-card { border-radius: 22px; }
+  .service-photo span { right: 16px; bottom: -20px; width: 52px; height: 52px; }
+  .service-photo span > * { width: 34px; height: 34px; }
+  .service-card :is(h2, h4) { padding: 22px 18px 12px; font-size: 29px; }
+  .see-more { margin-inline: 18px; padding: 12px 0 14px; font-size: 14px; }
+  .wheel-buttons { gap: 18px; }
+  .wheel-buttons button { width: 44px; height: 44px; }
+  .wheel-buttons i { width: 8px; height: 8px; }
+  .wheel-buttons .on { width: 22px; }
+  .service-popup { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); border-radius: 24px; }
+  .service-popup > img { height: clamp(90px, 16vh, 120px); }
+  .price-list { padding: 14px 12px 8px; }
+  .price-list > p { margin: 0 4px 22px; font-size: 12px; }
+  .price-frame { padding: 17px 10px 6px; border-width: 2px; }
+  .price-frame h2 { left: 8px; padding: 0 7px; font-size: clamp(11px, 3.8vw, 15px); }
+  .price-frame td { padding: 5px 0; font-size: 12px; line-height: 1.35; }
+  .price-frame td b { display: block; font-size: 13.5px; }
+  .price-frame td i { display: none; }
+  .price-frame td:nth-child(2) { padding-inline: 6px; font-size: 11px; }
+  .price-frame td:last-child { font-size: 14.5px; }
+  .price-foot { padding: 8px 12px 14px; }
 
   /* Packages: small cards next to each other. The text and the Book button are in the pop-up */
   .packages { gap: 10px; }
@@ -660,7 +752,6 @@ main > .help { display: grid; align-content: center; min-height: 100svh; margin-
   /* the list of "What do you need?" comes up from the bottom of the screen */
   .choice-popup { width: 100%; max-width: none; margin: auto 0 0; border-radius: 28px 28px 0 0; }
   .choice-list { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
-  .tone-care table { padding: 20px 20px 8px; }
   /* all boxes of a group have the same size: as high as the highest one */
   .people { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px; }
   .person { aspect-ratio: auto; padding: 16px 12px 20px; border-radius: 22px; }
@@ -686,6 +777,7 @@ main > .help { display: grid; align-content: center; min-height: 100svh; margin-
    negative space between the letters. */
 html:lang(km) body { line-height: 1.85; overflow-wrap: break-word; }
 html:lang(km) :is(h1, h2, h3, h4, h5) { line-height: 1.5; letter-spacing: 0; }
+html:lang(km) .service-card :is(h2, h4) { padding-top: 26px; font-size: 32px; line-height: 1.5; }
 html:lang(km) .hero h1 { top: 5%; font-size: 3.4cqw; line-height: 1.25; letter-spacing: 0; }
 html:lang(km) .hero h1 small { line-height: 1.4; }
 html:lang(km) :is(.button, .person b) { line-height: 1.6; }
@@ -701,15 +793,13 @@ html:lang(zh) .hero h1 { line-height: 1.25; }
 @media (max-width: 700px) {
   html:lang(km) .hero h1 { top: 2%; font-size: clamp(17px, 6cqw, 34px); }
   html:lang(km) .hero-note { line-height: 1.6; }
-  html:lang(km) .hero-note > span { font-size: 1.15em; }
+  html:lang(km) .hero-note > span { font-size: 1.15em; }  html:lang(km) .service-card :is(h2, h4) { padding-top: 18px; font-size: 23px; }
 }
 
 /* ---------- Hover: only colors and shadows here, movement is below ---------- */
-.package, .person, .team-photos li, .card, .jump a, .map, table { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s, background 0.2s, color 0.2s; }
-.back-picture, .photo img, .team-photos img { transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.package, .person, .team-photos li, .card, .map { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s, background 0.2s, color 0.2s; }
+.photo img, .team-photos img { transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .photo { transition: box-shadow 0.35s; }
-td { transition: background 0.2s, color 0.2s; }
-td > * { display: inline-block; transition: transform 0.25s; }
 input, select, textarea { transition: border-color 0.2s, box-shadow 0.2s; }
 :is(input, select, textarea):focus { border-color: var(--blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 22%, transparent); }
 .text-link, .details dd a { transition: text-underline-offset 0.2s, text-decoration-color 0.2s; }
@@ -718,11 +808,8 @@ input, select, textarea { transition: border-color 0.2s, box-shadow 0.2s; }
   .button:hover { box-shadow: 0 10px 22px #1826333d; }
   .package:hover, .person:hover, .team-photos li:hover { box-shadow: 0 20px 44px #18263333; }
   .package:target:hover { box-shadow: 0 0 0 3px var(--blue), 0 20px 44px #18263333; }
-  .tone-care table:hover, .map:hover { box-shadow: 0 16px 40px #18263321; }
+  .map:hover { box-shadow: 0 16px 40px #18263321; }
   .person:hover .photo { box-shadow: 0 0 0 7px #ffffff47; }
-  tbody tr:hover td { background: color-mix(in srgb, var(--blue) 11%, white); color: #2b4054; }
-  tbody tr:hover td:first-child { border-radius: 10px 0 0 10px; }
-  tbody tr:hover td:last-child { border-radius: 0 10px 10px 0; }
   :is(input, select, textarea):hover { border-color: var(--blue); }
   .choice-list button:hover { border-color: var(--blue); }
   .text-link:hover, .details dd a:hover { text-underline-offset: 7px; }
@@ -732,13 +819,13 @@ input, select, textarea { transition: border-color 0.2s, box-shadow 0.2s; }
    Visitors who ask their computer or phone for less movement do not get this. */
 @media screen and (prefers-reduced-motion: no-preference) {
   /* site.js adds "wait" and "arrive" while the visitor scrolls */
+  .slide-knob path { animation: nudge 1.8s ease-in-out infinite; }
+  @keyframes nudge { 0%, 60%, 100% { transform: none; } 80% { transform: translateX(2.5px); } }
   .wait { opacity: 0; }
   .arrive { animation: arrive 0.75s var(--wait, 0s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-  .service > .arrive:first-child { --from: translateX(-36px); }
-  tr.arrive { --from: translateX(-16px); }
   .person.arrive, .team-photos .arrive { --from: translateY(34px) scale(0.92); }
   .package.arrive { --from: translateY(40px) scale(0.97); }
-  .jump .arrive, .chats .arrive { --from: scale(0.8); }
+  .wheel-tabs .arrive, .chats .arrive { --from: scale(0.8); }
 
   .hero h1 { animation: arrive 0.9s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   .hero .buttons { animation: arrive 0.9s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
@@ -757,7 +844,7 @@ input, select, textarea { transition: border-color 0.2s, box-shadow 0.2s; }
   dialog[open]::backdrop { animation: hero-in 0.3s; }
 
   /* a finger or a mouse button pushes it in a little */
-  :is(.button, .jump a, .chat i):active { transform: scale(0.96); }
+  :is(.button, .wheel-tabs button, .chat i):active { transform: scale(0.96); }
 }
 @media screen and (prefers-reduced-motion: no-preference) and (max-width: 960px) {
   .menu-open nav, .item.open .drop { --from: translateY(-10px); animation: arrive 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -776,12 +863,8 @@ input, select, textarea { transition: border-color 0.2s, box-shadow 0.2s; }
 
   .package:hover, .person:hover { transform: translateY(-8px); }
   .team-photos li:hover { transform: translateY(-5px); }
-  .jump a:hover:not(:active) { transform: translateY(-3px); }
-  .pictured:hover .back-picture { transform: scale(1.07); }
   .person:hover .photo img { transform: scale(1.1); }
   .team-photos li:hover img { transform: scale(1.06); }
-  tbody tr:hover td:first-child > * { transform: translateX(12px); }
-  tbody tr:hover td:last-child > * { transform: translateX(-12px); }
 
   .chat:hover i { transform: translateY(-4px) scale(1.08); }
   .chat:hover svg { animation: wiggle 0.5s; }

@@ -397,7 +397,7 @@ function drawSite(content, preview) {
   /* ---------- Parts of pages ---------- */
   const top = (title, text) => `
     <section class="page-top"><div class="wrap">
-      <h1>${title}</h1><p>${text}</p>
+      <h1>${title}</h1>${text ? `<p>${text}</p>` : ""}
     </div></section>`;
 
   // A long position goes to a new line after "&", so "Oral Surgeon" stays together
@@ -426,34 +426,56 @@ function drawSite(content, preview) {
     services: [say("Our Service & Price List"), say(texts.services)],
     packages: [say("Our Packages"), say(texts.packages)],
     about: [say("About Us"), paragraphs(texts.about, { name: clinic })],
-    maps: [say("Maps"), say(texts.maps, { name: clinic })],
+    maps: [say("Maps")],
     booking: [say("Book Appointment"), say(texts.booking)],
   };
 
-  // The words, on top of a picture when the admin page has one for them
-  const onPicture = (picture, inside) =>
-    picture ? `<img class="back-picture" src="${safe(picture)}" alt="" loading="lazy"><div class="words">${inside}</div>` : inside;
-
-  // On a phone the first service starts open and the others closed: "See more detail" opens the text
-  // and prices (see style.css). In the admin preview all are open, so the words that are being edited can be seen.
-  const seeMore = (open) => (open ? "See less" : "See more detail");
-  const startsOpen = (index) => Boolean(preview) || index === 0;
+  /* ---------- Services: the wheel ----------
+     The cards stand on a round plate that never ends (see serviceWheel below).
+     "See more" opens the price list of a service. */
+  const serviceIcon = ({ id }) =>
+    SERVICE_ICONS[id]
+      ? `<svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true">${SERVICE_ICONS[id]}</svg>`
+      : `<img src="images/Logo/tooth.svg" alt="">`;
+  // Khmer and English together, like on the clinic's price list. On the Chinese page: Chinese and English
+  const twoNames = (text) => {
+    const code = lang === "zh" ? "zh" : "km";
+    const own = text?.[code] || window.translate(en(text))[code];
+    const english = `<span lang="en">${safe(en(text))}</span>`;
+    return own && own !== en(text) ? `<b lang="${languages[code].html}">${safe(own)}</b> <i>/</i> ${english}` : `<b>${english}</b>`;
+  };
   const servicesHtml = (h) => `
-        <nav class="jump" aria-label="${say("Services")}">${list(services, (s) => `<a href="#${s.id}">${say(s.name)}</a>`)}</nav>
-        ${list(services, (service, index) => `
-          <section class="service${startsOpen(index) ? " open" : ""}" id="${service.id}">
-            <div${service.picture ? ' class="pictured"' : ""}>${onPicture(service.picture, `
-              <${h}>${say(service.name)}</${h}>${page === "home" ? `<p class="lead">${say(service.short)}</p>` : ""}<p class="service-text">${say(service.text)}</p>
-              <div class="buttons">
-                <a class="button${service.picture ? " light" : ""}" href="${bookLink(en(service.name))}" aria-label="${say("Book {what}", { what: t(service.name) })}">${say("Book")}</a>
-                <button class="button ${service.picture ? "line" : "line-dark"} see-more" aria-expanded="${startsOpen(index)}" aria-controls="${service.id}-prices"><span>${say(seeMore(startsOpen(index)))}</span> ${chevron}</button>
-              </div>`)}
+        <section class="service-wheel" aria-label="${say("Services")}">
+          <div class="wheel-tabs">${list(services, (service) => `<button type="button" data-service="${service.id}">${serviceIcon(service)}${say(service.name)}</button>`)}</div>
+          <ul class="wheel-cards">${list(services, (service) => `
+            <li class="service" id="${service.id}" data-service="${service.id}"><div class="service-card">
+              <div class="service-photo">${service.picture ? `<img src="${safe(service.picture)}" alt="" draggable="false">` : ""}<span>${serviceIcon(service)}</span></div>
+              <${h}>${say(service.name)}</${h}>
+              <button type="button" class="see-more" aria-haspopup="dialog" aria-label="${say("See more")}: ${say(service.name)}">${say("See more")} ${chevron}</button>
+            </div></li>`)}
+          </ul>
+          <div class="wheel-buttons">
+            <button type="button" data-step="-1" aria-label="${say("Previous")}">${chevron}</button>
+            <span aria-hidden="true">${"<i></i>".repeat(services.length)}</span>
+            <button type="button" data-step="1" aria-label="${say("Next")}">${chevron}</button>
+          </div>
+        </section>
+        ${list(services, servicePopup)}`;
+  const servicePopup = (service) => `
+        <dialog class="service-popup" id="${service.id}-prices" aria-labelledby="${service.id}-title">
+          <button class="popup-close" aria-label="${say("Close")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+          ${service.picture ? `<img src="${safe(service.picture)}" alt="" loading="lazy">` : ""}
+          <div class="price-list">
+            <p>${say(service.text)}</p>
+            <div class="price-frame">
+              <h2 id="${service.id}-title">${twoNames(en(service.priceTitle) ? service.priceTitle : service.name)}</h2>
+              <table>${list(service.prices, (row) => `
+                <tr><td>${twoNames(row.name)}</td><td><span>${say(row.count || "")}</span></td><td>${row.price ? priceWords(row.price) : say("Ask us")}</td></tr>`)}
+              </table>
             </div>
-            <table id="${service.id}-prices">
-              <thead><tr><th scope="col">${say("Treatment")}</th><th scope="col">${say("Price")}</th></tr></thead>
-              <tbody>${list(service.prices, (row) => `<tr><td><span>${say(row.name)}</span></td><td>${priceHtml(row.price)}</td></tr>`)}</tbody>
-            </table>
-          </section>`)}`;
+          </div>
+          <div class="price-foot"><a class="button" href="${bookLink(en(service.name))}" aria-label="${say("Book {what}", { what: t(service.name) })}">${say("Book")}</a></div>
+        </dialog>`;
 
   // "Scaling x2": the x2 stands at the end of the line
   const includedHtml = (thing) => {
@@ -558,21 +580,32 @@ function drawSite(content, preview) {
   };
 
   // One map for each branch, next to each other. Without branches: one map of the address.
-  // Two numbers with "/" between them get a link each
-  const phoneLinks = (phone) => phone ? `<span class="branch-phone">${
-    phone.split("/").map((number) => `<a href="tel:${digits(number)}">${safe(number.trim())}</a>`).join(" / ")}</span>` : "";
+  // Two numbers with "/" between them get a link each. The last one is the Telegram number
+  const phoneLinks = (phone) => {
+    if (!phone) return "";
+    const numbers = phone.split("/").map((number) => number.trim()).filter(Boolean);
+    const telegram = numbers.length > 1 && !/telegram/i.test(phone) ? " (Telegram)" : "";
+    const link = (number, index) => `<a href="tel:${digits(number)}">${safe(number)}${index === numbers.length - 1 ? telegram : ""}</a>`;
+    return `<span class="branch-phone">${numbers.map(link).join(" / ")}</span>`;
+  };
+  // Under each map: the opening hours, the address and the phone numbers
+  const placeHtml = (address, phone) =>
+    `<p>${t(texts.branchHours) ? `<b class="branch-hours">${say(texts.branchHours)}</b>` : ""}${address}${phoneLinks(phone)}</p>`;
+  // The slide button shows only the name of the place: "Tuol Kouk Branch" is "Tuol Kouk"
+  const branchPlace = (branch) => t(branch.name).replace(/ Branch$|^សាខា| ?分院$/, "").trim() || t(branch.name);
   const branchHtml = (h, branch) => `
           <div class="branch">
-            <${h}>${say(branch.name)}</${h}>
+            <${h} class="slide-title"><a class="slide" target="_blank" rel="noopener" href="${safe(directions(branch))}" aria-label="${say(branch.name)}: ${say("Get directions")}">
+              <span class="slide-name"><svg viewBox="3 1 18 22" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8Zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/></svg><b>${safe(branchPlace(branch))}</b></span>
+              <span class="slide-knob">${say("Direction")}<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 6 6-6 6M13 6l6 6-6 6"/></svg></i></span>
+            </a></${h}>
             ${branchMap(branch)}
-            <div class="map-foot"><p><b>${say("Address")}</b><br>${say(branch.address) || soon}${phoneLinks(branch.phone)}</p>
-              <a class="button" target="_blank" rel="noopener" href="${safe(directions(branch))}">${say("Get directions")}</a>
-            </div>
+            <div class="map-foot">${placeHtml(say(branch.address) || soon, branch.phone)}</div>
           </div>`;
   const mapsHtml = (h) => branches.length ? `
         <div class="branches">${list(branches, (branch) => branchHtml(h, branch))}</div>` : `
         ${mapHtml}
-        <div class="map-foot"><p><b>${say("Address")}</b><br>${addressHtml}</p>
+        <div class="map-foot">${placeHtml(addressHtml, contact.phone)}
           ${place ? `<a class="button" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}">${say("Get directions")}</a>` : ""}
         </div>`;
 
@@ -593,10 +626,11 @@ function drawSite(content, preview) {
                 ${chevron}
               </span>`)}</label>`;
   const formTitle = (number, title) => `<h3 class="form-title"><i aria-hidden="true">${number}</i>${say(title)}</h3>`;
-  const ageHtml = ({ key, label, years, icon }) => `
-              <label class="age"><input type="radio" name="age" value="${key}" required>
+  // A card of the form: the age and the gender of the patient
+  const cardHtml = (field) => ({ key, label, years, icon }) => `
+              <label class="age"><input type="radio" name="${field}" value="${key}" required>
                 <i></i><svg viewBox="0 0 48 48" aria-hidden="true">${icon}</svg>
-                <span>${say(label)}</span><small>${say("{years} years", { years })}</small></label>`;
+                <span>${say(label)}</span>${years ? `<small>${say("{years} years", { years })}</small>` : ""}</label>`;
   const formHtml = `
         <form id="bookingForm" class="card">
           <div class="form-part">
@@ -606,11 +640,16 @@ function drawSite(content, preview) {
           </div>
           <div class="form-part" role="radiogroup" aria-label="${say("Age of the patient")}">
             ${formTitle(2, "Age of the patient")}
-            <div class="ages">${list(AGES, ageHtml)}
+            <div class="ages">${list(AGES, cardHtml("age"))}
+            </div>
+          </div>
+          <div class="form-part" role="radiogroup" aria-label="${say("Gender of the patient")}">
+            ${formTitle(3, "Gender of the patient")}
+            <div class="ages genders">${list(GENDERS, cardHtml("gender"))}
             </div>
           </div>
           <div class="form-part visit">
-            ${formTitle(3, "Your visit")}
+            ${formTitle(4, "Your visit")}
             ${listField("service", "Choose service", TOOTH, `
                   <optgroup label="${say("Service")}">${list(services, (s) => `<option value="${safe(en(s.name))}">${say(s.name)}</option>`)}</optgroup>
                   <optgroup label="${say("Package")}">${list(allPackages, (p) => `<option value="${safe(en(p.name))}">${say(p.name)}</option>`)}</optgroup>
@@ -622,7 +661,7 @@ function drawSite(content, preview) {
           </div>
           <div class="form-end">
             <button class="button">${sendLabel}</button>
-            <p>${say("We will contact you to confirm the time.")}</p>
+            <p class="confirm-note"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.500 11.500a8 8 0 0 1-11.700 7.100L4 20l1.400-4.600A8 8 0 1 1 20.500 11.500Z"/><path d="m9 11.700 2.500 2.500 4.500-4.700"/></svg></i><span>${say("We will contact you to confirm the time.")}</span></p>
           </div>
         </form>`;
 
@@ -765,7 +804,7 @@ function drawSite(content, preview) {
       <section class="long tone-care" id="dental-care">
         <div class="wrap long-part">
           <div class="intro"><h2>${say("Dental Care")}</h2><p><b>${say(home.welcomeTitle)}${fullStop}</b>${gap}${say(home.welcome)}</p></div>
-          <div class="intro long-sub" id="services"><h3>${intros.services[0]}</h3><p>${intros.services[1]}</p></div>
+          <div class="intro long-sub center" id="services"><h3>${intros.services[0]}</h3><p>${intros.services[1]}</p></div>
           ${servicesHtml("h4")}
         </div>
         <div class="tone-packages" id="packages"><div class="wrap long-part">
@@ -780,7 +819,7 @@ function drawSite(content, preview) {
       </div></section>
 
       <section class="long dark tone-maps" id="maps"><div class="wrap long-part">
-        <div class="intro"><h2>${intros.maps[0]}</h2><p>${intros.maps[1]}</p></div>
+        <div class="intro"><h2>${intros.maps[0]}</h2></div>
         ${mapsHtml("h3")}
       </div></section>
 
@@ -794,7 +833,7 @@ function drawSite(content, preview) {
 
     services: () => `
       ${top(...intros.services)}
-      <div class="wrap">${servicesHtml("h2")}</div>
+      <div class="tone-care"><div class="wrap wheel-page">${servicesHtml("h2")}</div></div>
       ${bookingStrip}`,
 
     packages: () => `
@@ -896,31 +935,19 @@ function drawSite(content, preview) {
   }, { signal });
   isPhone.addEventListener("change", () => setMenu(false), { signal });
 
-  /* ---------- Services on a phone: open and close ----------
-     A link to one service, for example in the menu, also opens it. */
-  function setService(service, open) {
-    service.classList.toggle("open", open);
-    const button = service.querySelector(".see-more");
-    button.setAttribute("aria-expanded", open);
-    button.querySelector("span").textContent = t(seeMore(open));
+  /* ---------- Services: turn the wheel, open a price list ----------
+     The menu links to a service, for example services.html#implant: the wheel turns to it. */
+  const wheel = document.querySelector(".service-wheel");
+  const turnTo = wheel ? serviceWheel(wheel, signal, (id) => {
+    const popup = document.getElementById(`${id}-prices`);
+    popup.showModal();
+    popup.querySelector(".price-list").scrollTop = 0;
+  }) : () => {};
+  if (wheel && !document.getElementById("priceFonts")) {
+    // The letters of the price lists
+    const href = "https://fonts.googleapis.com/css2?family=Work+Sans:wght@500..700&family=Kantumruy+Pro:wght@500..700&display=swap";
+    document.head.append(Object.assign(document.createElement("link"), { id: "priceFonts", rel: "stylesheet", href }));
   }
-  // Only one service is open: opening one closes the others
-  const openService = (id) => {
-    const service = document.getElementById(id);
-    if (!service?.matches(".service")) return;
-    document.querySelectorAll(".service.open").forEach((other) => other !== service && setService(other, false));
-    setService(service, true);
-  };
-  document.querySelectorAll(".see-more").forEach((button) => {
-    const service = button.closest(".service");
-    button.onclick = () => {
-      if (service.classList.contains("open")) return setService(service, false);
-      // Closing a service above moves the page: keep the tapped one in its place
-      const before = service.getBoundingClientRect().top;
-      openService(service.id);
-      scrollBy({ top: service.getBoundingClientRect().top - before, behavior: "instant" });
-    };
-  });
 
   /* ---------- Packages: the pop-up ----------
      The menu links to a package, for example packages.html#single, also open it. */
@@ -928,7 +955,7 @@ function drawSite(content, preview) {
   document.querySelectorAll("[data-package]").forEach((button) => {
     button.onclick = () => openPackage(button.dataset.package);
   });
-  document.querySelectorAll(".package-popup").forEach((popup) => {
+  document.querySelectorAll(".package-popup, .service-popup").forEach((popup) => {
     popup.onclick = (event) => {
       // A click on the cross or outside the pop-up closes it
       if (event.target === popup || event.target.closest(".popup-close")) popup.close();
@@ -938,7 +965,7 @@ function drawSite(content, preview) {
   document.querySelectorAll('a[href*="#"]').forEach((link) => {
     link.addEventListener("click", () => {
       const id = link.hash.slice(1);
-      openService(id);
+      turnTo(id);
       openPackage(id);
     });
   });
@@ -959,7 +986,7 @@ function drawSite(content, preview) {
         part: scrollY < 40 ? -1 : seen,
         top: seen < 0 ? 0 : parts()[seen].getBoundingClientRect().top,
         form: typed ? Object.fromEntries(new FormData(typed)) : {},
-        open: [...document.querySelectorAll(".service.open")].map((service) => service.id),
+        service: document.querySelector(".service.front")?.id,
       }));
       const saved = memory.set(local, "language", code);
       history.scrollRestoration = "manual";
@@ -1039,12 +1066,14 @@ function drawSite(content, preview) {
       const data = Object.fromEntries(new FormData(form));
       const chosen = [...services, ...allPackages].find((item) => en(item.name) === data.service);
       const age = AGES.find((group) => group.key === data.age);
+      const gender = GENDERS.find((item) => item.key === data.gender);
       const branch = branches.find((item) => en(item.name) === data.branch);
       const message = [
         `${both("Appointment request")}: ${en(name)}`,
         `${both("Name")}: ${data.name.trim()}`,
         `${both("Telegram Number")}: ${data.phone.trim()}`,
         `${both("Age")}: ${both(age.label)} (${age.years})`,
+        `${both("Gender")}: ${both(gender.label)}`,
         `${both("For")}: ${both(chosen ? chosen.name : data.service)}`,
         branch && `${both("Branch")}: ${both(branch.name)}`,
         `${both("Day")}: ${data.date.split("-").reverse().join("/")}, ${clockTime(data.time)}`,
@@ -1057,7 +1086,7 @@ function drawSite(content, preview) {
         sendButton.textContent = t("Sending...");
         const { saved, problem } = await sendBooking({
           name: data.name.trim(), phone: data.phone.trim(), service: data.service, serviceText: t(chosen ? chosen.name : data.service),
-          day: data.date, time: data.time, note: data.note.trim(), language: lang, age: data.age, ageYears: age.years,
+          day: data.date, time: data.time, note: data.note.trim(), language: lang, age: data.age, ageYears: age.years, gender: data.gender,
           branch: data.branch, branchText: branch && t(branch.name),
         });
         sendButton.disabled = false;
@@ -1151,11 +1180,69 @@ function drawSite(content, preview) {
     document.fonts.addEventListener("loadingdone", fitBanner, { signal });
   }
 
+  /* ---------- Maps: slide the button to open the directions ----------
+     It is a normal link, so a tap and the Enter key also open Google Maps.
+     --go is the place of the blue part: 0 on the left, 1 on the right (see style.css). */
+  document.querySelectorAll(".slide").forEach((slide) => {
+    const knob = slide.querySelector(".slide-knob");
+    let from = null; // where the finger or the mouse started
+    let go = 0;
+    let moved = false;
+    const place = (value) => {
+      go = value;
+      slide.style.setProperty("--go", value);
+    };
+    const letGo = () => {
+      from = null;
+      slide.classList.remove("moving");
+      place(0);
+    };
+    slide.addEventListener("dragstart", (event) => event.preventDefault());
+    slide.addEventListener("pointerdown", (event) => {
+      moved = false;
+      if (event.isPrimary && event.button === 0) from = event.clientX;
+    });
+    slide.addEventListener("pointermove", (event) => {
+      if (from === null) return;
+      const way = event.clientX - from;
+      if (!moved) {
+        if (Math.abs(way) < 6) return; // still a tap
+        moved = true;
+        slide.setPointerCapture(event.pointerId);
+        slide.classList.add("moving");
+      }
+      place(Math.min(1, Math.max(0, way / (slide.clientWidth - knob.offsetWidth - 2 * knob.offsetTop))));
+    });
+    slide.addEventListener("pointerup", () => {
+      if (from === null) return;
+      if (go < 0.8) return letGo();
+      from = null;
+      slide.classList.remove("moving");
+      place(1);
+      moved = false;
+      slide.click(); // at the end: open the link
+      moved = true; // the browser's own click after the slide must not open it again
+      setTimeout(letGo, 900);
+    });
+    slide.addEventListener("pointercancel", letGo);
+    slide.addEventListener("click", (event) => {
+      if (moved) event.preventDefault();
+      if (event.detail) moved = false;
+    });
+  });
+
   const hero = document.querySelector(".hero");
   if (hero) waveFlags([...hero.querySelectorAll(".flag")], signal);
   waveCape(document.querySelector(".helper canvas"), signal);
 
   // The About Us text has the same lines on every screen
+
+  // In the admin page: the service that is being changed stands in front, with its price list open
+  if (preview?.service) {
+    turnTo(preview.service, true);
+    const popup = document.getElementById(`${preview.service}-prices`);
+    if (popup) popup.open = true;
+  }
 
   if (preview) return;
 
@@ -1174,7 +1261,7 @@ function drawSite(content, preview) {
   // The page is made by this file, so go to the #part of the address now
   const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (target) {
-    openService(target.id);
+    turnTo(target.id, true);
     target.scrollIntoView({ behavior: "instant" });
     if (!memory.get(tab, "languageChange")) openPackage(target.id);
   }
@@ -1183,10 +1270,7 @@ function drawSite(content, preview) {
   const change = JSON.parse(memory.get(tab, "languageChange") || "null");
   if (change) {
     try { sessionStorage.removeItem("languageChange"); } catch {}
-    if (change.open) {
-      document.querySelectorAll(".service.open").forEach((service) => setService(service, false));
-      change.open.forEach(openService);
-    }
+    turnTo(change.service, true);
     if (form) {
       Object.entries(change.form).forEach(([key, value]) => { if (form.elements[key]) form.elements[key].value = value; });
       form.dispatchEvent(new Event("change"));
@@ -1209,10 +1293,152 @@ function drawSite(content, preview) {
   bringIn(signal, Boolean(change));
 }
 
+/* ---------- The wheel of the services ----------
+   "place" is the card in front. It can stand between two cards while the wheel turns, and
+   it can count on forever: with 5 cards, 5 is the first card again.
+   Gives a function that turns the wheel to the service with this id. */
+function serviceWheel(wheel, signal, open) {
+  const stage = wheel.querySelector(".wheel-cards");
+  const cards = [...stage.children];
+  const tabs = [...wheel.querySelectorAll(".wheel-tabs button")];
+  const dots = [...wheel.querySelectorAll(".wheel-buttons i")];
+  const count = cards.length;
+  const round = (number) => ((number % count) + count) % count;
+  // The shortest way from the front: -1 is the card on the left, 1 is the card on the right
+  const awayFrom = (index, from) => {
+    const away = round(index - from);
+    return away > count / 2 ? away - count : away;
+  };
+  let place = 0;
+  let goal = 0;
+  let frame = 0;
+  let radius = 0;
+
+  function draw() {
+    const width = stage.clientWidth;
+    const phone = width < 652;
+    radius = phone ? width * 0.48 : Math.min(490, width * 0.4);
+    const beside = count < 3 ? Math.PI : 0.4 * Math.PI; // where the next card stands on the circle
+    cards.forEach((card, index) => {
+      const away = awayFrom(index, place);
+      const far = Math.abs(away);
+      const angle = far <= 1 ? far * beside : beside + ((far - 1) / (count / 2 - 1)) * (Math.PI - beside);
+      const back = (1 - Math.cos(angle)) / 2; // 0 is the front, 1 is the back of the wheel
+      const x = Math.sign(away) * Math.sin(angle) * radius;
+      card.style.zIndex = Math.round(100 * (1 - back));
+      card.style.setProperty("--back", back.toFixed(3));
+      const blur = Math.round(Math.min(phone ? 3 : 5, back * (phone ? 6 : 10)) * 2) / 2;
+      Object.assign(card.firstElementChild.style, {
+        transform: `translate(${x.toFixed(1)}px, ${(back * (phone ? -84 : -156)).toFixed(1)}px) scale(${(1 - 0.4 * back).toFixed(4)})`,
+        filter: blur ? `blur(${blur}px)` : "",
+      });
+    });
+  }
+
+  function mark() {
+    const front = round(goal);
+    cards.forEach((card, index) => {
+      card.classList.toggle("front", index === front);
+      card.setAttribute("aria-hidden", index !== front);
+      card.querySelector(".see-more").tabIndex = index === front ? 0 : -1;
+    });
+    dots.forEach((dot, index) => dot.classList.toggle("on", index === front));
+    tabs.forEach((tab, index) => tab.setAttribute("aria-pressed", index === front));
+    // On a phone the buttons are wider than the screen: show the chosen one
+    const row = tabs[front]?.parentElement;
+    row?.scrollTo({ left: tabs[front].offsetLeft - (row.clientWidth - tabs[front].offsetWidth) / 2 });
+  }
+
+  function turn(to, atOnce) {
+    cancelAnimationFrame(frame);
+    goal = to;
+    mark();
+    const from = place;
+    const start = performance.now();
+    const time = atOnce || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
+    const step = (now) => {
+      const part = time ? Math.min(1, Math.max(0, now - start) / time) : 1;
+      place = from + (to - from) * (1 - (1 - part) ** 3);
+      if (part === 1) place = goal = round(to);
+      else frame = requestAnimationFrame(step);
+      draw();
+    };
+    step(start);
+  }
+  const turnToCard = (index, atOnce) => turn(goal + awayFrom(index, goal), atOnce);
+
+  wheel.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-step]");
+    if (button) return turn(goal + Number(button.dataset.step));
+    const tab = tabs.indexOf(event.target.closest(".wheel-tabs button"));
+    if (tab >= 0) return turnToCard(tab);
+    const card = event.target.closest(".service");
+    if (!card) return;
+    if (card.classList.contains("front")) open(card.id);
+    else turnToCard(cards.indexOf(card));
+  });
+  wheel.addEventListener("keydown", (event) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    const inCard = stage.contains(document.activeElement);
+    const onTab = tabs.includes(document.activeElement);
+    turn(goal + by);
+    if (inCard) cards[round(goal)].querySelector(".see-more").focus({ preventScroll: true });
+    if (onTab) tabs[round(goal)].focus({ preventScroll: true });
+  });
+
+  /* A finger or the mouse pulls the wheel. Up and down still moves the page (touch-action in style.css) */
+  let pull = null;
+  stage.addEventListener("pointerdown", (event) => {
+    if (event.button || count < 2 || !event.isPrimary) return;
+    pull = { x: event.clientX, place, moved: false };
+  });
+  stage.addEventListener("pointermove", (event) => {
+    if (!pull || !event.isPrimary) return;
+    const by = event.clientX - pull.x;
+    if (!pull.moved) {
+      if (Math.abs(by) < 8) return;
+      cancelAnimationFrame(frame);
+      stage.setPointerCapture(event.pointerId);
+      pull = { x: event.clientX, place, moved: true };
+      return;
+    }
+    place = pull.place - by / radius;
+    draw();
+  });
+  const letGo = (event) => {
+    if (!pull?.moved) return (pull = null);
+    const by = event.clientX - pull.x;
+    const start = Math.round(pull.place);
+    let to = Math.round(place);
+    // A short quick pull also goes to the next card
+    if (to === start && Math.abs(by) > 24 && event.type === "pointerup") to -= Math.sign(by);
+    pull = null;
+    turn(to);
+    // The click that comes after a pull must not open a card
+    const stop = (click) => { click.stopPropagation(); click.preventDefault(); };
+    stage.addEventListener("click", stop, { capture: true, once: true });
+    setTimeout(() => stage.removeEventListener("click", stop, { capture: true }), 50);
+  };
+  stage.addEventListener("pointerup", letGo);
+  stage.addEventListener("pointercancel", letGo);
+
+  const size = new ResizeObserver(draw);
+  size.observe(stage);
+  signal.addEventListener("abort", () => { size.disconnect(); cancelAnimationFrame(frame); });
+  wheel.classList.toggle("alone", count < 2);
+  turn(0, true);
+  return (id, atOnce) => {
+    const index = cards.findIndex((card) => card.id === id);
+    if (index >= 0) turnToCard(index, atOnce);
+  };
+}
+
 /* ---------- Things arrive softly while the visitor scrolls ----------
    "wait" hides a thing until it is on the screen, "arrive" plays the animation
    (see style.css). If this does not work, everything is simply visible. */
-const ARRIVING = `.intro > *, .jump a, .service > *, tbody tr, .package-group > :first-child, .package,
+const ARRIVING = `.intro > *, .wheel-tabs button, .wheel-cards, .package-group > :first-child, .package,
   .team > :not(ul), .person, .team-photos li, .two > :not(.intro), #bookingForm > *, .branch > h2, .branch > h3, .map, .map-foot, .strip,
   .help-logo, .help-words > :not(ul), .chats li`;
 
@@ -1265,6 +1491,12 @@ const AGES = [
   { key: "teen", label: "Teenager", years: "13–17", icon: '<path d="M10 23C9 5 39 5 38 23"/><path d="M10 22c7 0 12-2 15-6 3 4 7 6 13 6"/><path d="M10 22v4a14 14 0 0 0 28 0v-4"/><path d="M18.500 27v.1M29.500 27v.1" stroke-width="3.500"/><path d="M19.500 33c2.500 2.500 6.500 2.500 9 0"/>' },
   { key: "adult", label: "Adult", years: "18–49", icon: '<circle cx="24" cy="16" r="9.500"/><path d="M14.500 15c5 0 9-2 11-5 2 3 4.500 4.500 8 5"/><path d="M20.500 19.500c2 2 5 2 7 0"/><path d="M7 43c0-9 6-13 12-13l5 5 5-5c6 0 12 4 12 13"/><path d="m24 35-2 8h4Z"/>' },
   { key: "senior", label: "Senior", years: "50+", icon: '<circle cx="24" cy="25" r="15"/><path d="M9.500 21c-4-3-1-9 3-8M38.500 21c4-3 1-9-3-8"/><circle cx="18" cy="24" r="4.500"/><circle cx="30" cy="24" r="4.500"/><path d="M22.500 24h3M19 33.500c3 2.500 7 2.500 10 0"/><path d="M18 14.500c4-1.500 8-1.500 12 0"/>' },
+];
+
+// The same words are in admin/admin.js, setup.sql and telegram-alerts.sql
+const GENDERS = [
+  { key: "male", label: "Male", icon: '<path d="M14 20c-2-10 3-15 11-15 7 0 11 5 9 14"/><path d="M14.500 17v4.500a9.500 9.500 0 0 0 19 0V17c-4 .3-7-1-8.500-4-2 2.500-6 4-10.500 4Z"/><path d="M20 21.500v.1M28 21.500v.1" stroke-width="3"/><path d="M21 26c1.800 1.600 4.200 1.600 6 0"/><path d="M7 43.500c0-7 5-10.500 12-11.500 1.500 4 8.500 4 10 0 7 1 12 4.500 12 11.500"/>' },
+  { key: "female", label: "Female", icon: '<path d="M19 34c-4 1-8 .5-10.500-1.500C12 29 11.500 24 11.500 18 11.500 9.500 16.500 5 24 5s12.500 4.500 12.500 13c0 6-.5 11 3 14.500-2.500 2-6.500 2.500-10.500 1.500"/><path d="M15 19v2.500a9 9 0 0 0 18 0V19c-5-.5-9-3-11-7-1 3.500-3.500 6-7 7Z"/><path d="M20 22.500v.1M28 22.500v.1" stroke-width="3"/><path d="M21 26.500c1.800 1.600 4.200 1.600 6 0"/><path d="M8 43.500c.5-4 3-6.500 6.500-8M40 43.500c-.5-4-3-6.500-6.500-8M19 34c1 4 9 4 10 0"/>' },
 ];
 
 /* ---------- The icons of the services in "What do you need?" ----------
@@ -1485,6 +1717,7 @@ const readSaved = (key) => {
 const complete = (data) => ({
   ...window.SITE,
   ...data,
+  services: window.realServices(data?.services || window.SITE.services),
   team: window.realTeam(data?.team || window.SITE.team),
   packageGroups: window.realPackages(data?.packageGroups || window.SITE.packageGroups),
   branches: window.realBranches(data?.branches || window.SITE.branches),
@@ -1511,12 +1744,16 @@ async function loadContent() {
 
 /* ---------- The live preview inside the admin page ---------- */
 let previewShown = false;
+let previewPart = "";
 addEventListener("message", (event) => {
   const fromAdmin = parent !== window && event.source === parent && (event.origin === location.origin || location.protocol === "file:");
   if (!fromAdmin || event.data?.type !== "qualitooth-preview") return;
   const place = scrollY;
   document.documentElement.classList.add("preview");
-  drawSite(complete(event.data.content), { lang: event.data.lang });
+  previewPart = event.data.show || previewPart;
+  const listPlace = document.querySelector(".service-popup[open] .price-list")?.scrollTop || 0;
+  drawSite(complete(event.data.content), { lang: event.data.lang, service: previewPart });
+  document.querySelector(".service-popup[open] .price-list")?.scrollTo(0, listPlace);
   const target = event.data.show && document.getElementById(event.data.show);
   // Not scrollIntoView: that also moves the admin page around the preview
   const top = target ? scrollY + target.getBoundingClientRect().top - 110 : event.data.show ? 0 : place;

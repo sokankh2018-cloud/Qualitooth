@@ -61,19 +61,29 @@ window.SITE = {
   },
 
   /* ---------- 3. OUR SERVICE & PRICE LIST ----------
-     price: "$20", "$20 to $40", "From $20"... or "" for "Ask us" */
+     price: "$20", "$20 - $40", "From $20"... or "" for "Ask us"
+     count: for how many teeth, "1" or "upper & lower". It can be ""
+     priceTitle: the title of the price list. Khmer and English show together */
   services: [
     {
       id: "kid-patient",
       name: "Kid Patient",
       short: "Gentle visits for baby teeth and growing smiles.",
       text: "We take the time to let children look around, ask questions and feel safe before we start. Regular visits help them keep healthy teeth as they grow.",
+      picture: "images/Services/kid-patient.jpg",
+      priceTitle: { en: "Our Menu for Kid Patient", km: "សម្រាប់កុមារ", zh: "儿童牙科价目" },
       prices: [
-        { name: "Check-up for children", price: "" },
-        { name: "Cleaning and fluoride", price: "" },
-        { name: "Sealant", price: "" },
-        { name: "Baby tooth filling", price: "" },
-        { name: "Baby tooth extraction", price: "" },
+        { name: { en: "Scale and polishing", km: "សម្អាតធ្មេញ", zh: "洁牙与抛光" }, count: "1", price: "$20 - $30" },
+        { name: { en: "Filling", km: "ប៉ះធ្មេញ", zh: "补牙" }, count: "1", price: "$20 - $30" },
+        { name: { en: "Extraction", km: "ដកធ្មេញ", zh: "拔牙" }, count: "1", price: "$20 - $30" },
+        { name: { en: "Extraction", km: "ដកធ្មេញព្រៃមានខ្ទុះ", zh: "拔除有脓肿的牙齿" }, count: "1", price: "$60 - $70" },
+        { name: { en: "Root canal treatment", km: "ព្យាបាល រន្ធឬសធ្មេញ", zh: "根管治疗" }, count: "1", price: "$60 - $70" },
+        { name: { en: "Frenectomy", km: "កាត់ហ្វ្រាំងមាត់", zh: "系带切除术" }, count: "1", price: "$150 - $200" },
+        { name: { en: "Stainless steel crown", km: "ស្រោបធ្មេញដែកកុមារ", zh: "不锈钢牙冠" }, count: "1", price: "$60" },
+        { name: { en: "Fluoride", km: "លាភ្លុយអររ៉ាយ", zh: "涂氟" }, count: "upper & lower", price: "$10" },
+        { name: { en: "Sealant", km: "បិតស្រទាប់ការពារធ្មេញស្រុក", zh: "窝沟封闭" }, count: "1", price: "$20" },
+        { name: { en: "SDF", km: "លាបសារធាតុបញ្ឈប់ពុក", zh: "涂氟化氨银（SDF）" }, count: "1", price: "$10 - $15" },
+        { name: { en: "Sedation", km: "ដាក់ថ្នាំសណ្តំ", zh: "镇静治疗" }, count: "1", price: "$400" },
       ],
     },
     {
@@ -81,13 +91,27 @@ window.SITE = {
       name: "General Service",
       short: "Check-ups, cleaning, fillings and tooth pain.",
       text: "The everyday care that keeps your teeth and gums healthy. If something hurts, start here and we will find out why.",
+      picture: "images/Services/general-service.jpg",
+      priceTitle: { en: "General Service", km: "សេវាកម្មទូទៅ", zh: "综合牙科" },
       prices: [
-        { name: "Check-up and consultation", price: "" },
-        { name: "Dental X-ray", price: "" },
-        { name: "Scaling and polishing", price: "" },
-        { name: "Filling", price: "" },
-        { name: "Root canal treatment", price: "" },
-        { name: "Tooth extraction", price: "" },
+        { name: { en: "Scale and polishing", km: "សម្អាតធ្មេញ", zh: "洁牙与抛光" }, count: "1", price: "$20 - $40" },
+        { name: { en: "Filling", km: "ប៉ះធ្មេញ", zh: "补牙" }, count: "1", price: "$20 - $40" },
+        { name: { en: "Filling", km: "ប៉ះធ្មេញមុខ", zh: "前牙补牙" }, count: "1", price: "$40 - $60" },
+        { name: { en: "Extraction (free collacone)", km: "ដកធ្មេញ", zh: "拔牙" }, count: "1", price: "$80 - $100" },
+        { name: { en: "Surgery wisdom", km: "វះកាត់ថ្គាមទាល់", zh: "智齿手术" }, count: "1", price: "$120 - $200" },
+        { name: { en: "Composite veneer filling", km: "ប៉ះធ្មេញ Veneer", zh: "复合树脂贴面" }, count: "1", price: "$50 - $60" },
+        { name: { en: "Veneer", km: "បិតធ្មេញអោយ ស Veneer", zh: "瓷贴面" }, count: "1", price: "$450" },
+        { name: { en: "Root canal treatment", km: "ព្យាបាល រន្ធឬសធ្មេញ", zh: "根管治疗" }, count: "1", price: "$90 - $150" },
+        { name: { en: "Re-root canal treatment", km: "ព្យាបាលធ្មេញឡើងវិញ", zh: "根管再治疗" }, count: "1", price: "$150 - $200" },
+        { name: { en: "Crown lengthening", km: "វះកាត់លើកកម្ពស់ធ្មេញ", zh: "牙冠延长术" }, count: "1", price: "$200" },
+        { name: { en: "Upright", km: "ទាញធ្មេញទ្រេតបញ្ឈរឲត្រង់", zh: "扶正倾斜牙齿" }, count: "1", price: "$200" },
+        { name: { en: "Cut bridge", km: "កាត់ធ្មេញស្ពាន", zh: "切断牙桥" }, count: "1", price: "$10" },
+        { name: { en: "Home whitening (sensitive paste) + Scale", km: "ខាំពុម្ពធ្មេញអោយស + សម្អាតធ្មេញ", zh: "家用美白（含抗敏牙膏）+ 洁牙" }, count: "upper & lower", price: "$190" },
+        { name: { en: "Gingivatomy", km: "កាត់អញ្ចាញ", zh: "牙龈切除术" }, count: "1", price: "$200 - $300" },
+        { name: { en: "X-ray CBCT 3D", km: "ថតធ្មេញហ្វិលធំប្រភេទ 3D", zh: "CBCT 三维 X 光" }, count: "upper & lower", price: "$45" },
+        { name: { en: "X-ray cephalometric", km: "ថតធ្មេញហ្វិល Cephalometric ប្រភេទ 2D", zh: "头影测量 X 光" }, count: "upper & lower", price: "$20" },
+        { name: { en: "X-ray panoramic", km: "ថតធ្មេញហ្វិលធំ Cephalometric", zh: "全景 X 光" }, count: "upper & lower", price: "$20" },
+        { name: { en: "X-ray periapical (PA)", km: "ថតធ្មេញហ្វិលតូច", zh: "根尖 X 光（PA）" }, count: "upper & lower", price: "$5" },
       ],
     },
     {
@@ -95,11 +119,18 @@ window.SITE = {
       name: "Implant",
       short: "A fixed replacement for a missing tooth.",
       text: "An implant is a small post placed in the jaw bone. It holds a new tooth. We first check your mouth and explain each step, the time it takes and the cost.",
+      picture: "images/Services/implant.jpg",
+      priceTitle: { en: "Implant", km: "ដាំបង្គោលធ្មេញក្នុងឆ្អឹង", zh: "种植牙" },
       prices: [
-        { name: "Implant consultation", price: "" },
-        { name: "Single implant", price: "" },
-        { name: "Crown on implant", price: "" },
-        { name: "Bone graft", price: "" },
+        { name: { en: "Implant (Switzerland)", km: "ដាំបង្គោលក្នុងឆ្អឹង (ស្វីស)", zh: "种植牙（瑞士）" }, count: "", price: "$2,000" },
+        { name: { en: "Implant (Germany)", km: "ដាំបង្គោលក្នុងឆ្អឹង (អាឡឺម៉ង់)", zh: "种植牙（德国）" }, count: "", price: "$1,600" },
+        { name: { en: "Implant (Korea)", km: "ដាំបង្គោលក្នុងឆ្អឹង (កូរ៉េ)", zh: "种植牙（韩国）" }, count: "", price: "$1,400" },
+        { name: { en: "Crown on implant", km: "ដាក់ធ្មេញសិប្បនិម្មិតលើបង្គោលក្នុងឆ្អឹង", zh: "种植体牙冠" }, count: "", price: "$500" },
+        { name: { en: "Bone graft big", km: "បន្ថែមសិប្បនិម្មិតទំហំធំ", zh: "植骨（大）" }, count: "", price: "$1,000" },
+        { name: { en: "Bone graft small", km: "បន្ថែមសិប្បនិម្មិតទំហំតូច", zh: "植骨（小）" }, count: "", price: "$400 - $600" },
+        { name: { en: "Autogenous block graft", km: "វះកាត់បន្ថែមឆ្អឹង", zh: "自体块状骨移植" }, count: "", price: "$800" },
+        { name: { en: "Sinus lift lateral window", km: "វះកាត់លើកប្រអប់ខ្យល់សម្រាប់ការដាំបង្គោលធ្មេញក្នុងឆ្អឹង (តាមឆ្អឹងថ្គាម)", zh: "上颌窦提升（侧壁开窗）" }, count: "", price: "$450" },
+        { name: { en: "Sedation for 1h", km: "ដាក់ថ្នាំសណ្តំ", zh: "镇静治疗（1 小时）" }, count: "", price: "$150 - $400" },
       ],
     },
     {
@@ -107,12 +138,15 @@ window.SITE = {
       name: "Ortho",
       short: "Braces and aligners for straighter teeth.",
       text: "Orthodontic treatment moves teeth into a better position. It can help both your smile and your bite, for teenagers and for adults.",
+      picture: "images/Services/ortho.jpg",
+      priceTitle: { en: "Ortho", km: "ពត់តម្រង់ធ្មេញ", zh: "牙齿矫正" },
       prices: [
-        { name: "Ortho consultation", price: "" },
-        { name: "Metal braces", price: "" },
-        { name: "Ceramic braces", price: "" },
-        { name: "Clear aligners", price: "" },
-        { name: "Retainer", price: "" },
+        { name: { en: "Functional appliance", km: "", zh: "功能矫治器" }, count: "upper & lower", price: "$1,200 - $1,800" },
+        { name: { en: "MARPE", km: "ឧបករណ៍ពង្រីកក្រអូម", zh: "MARPE 扩弓器" }, count: "upper & lower", price: "$300" },
+        { name: { en: "Ortho class I", km: "ពត់តម្រង់ធ្មេញកម្រិត I", zh: "牙齿矫正 I 类" }, count: "upper & lower", price: "$3,000" },
+        { name: { en: "Ortho class II", km: "ពត់តម្រង់ធ្មេញកម្រិត II", zh: "牙齿矫正 II 类" }, count: "upper & lower", price: "$3,200" },
+        { name: { en: "Ortho class III", km: "ពត់តម្រង់ធ្មេញកម្រិត III", zh: "牙齿矫正 III 类" }, count: "upper & lower", price: "$3,500" },
+        { name: { en: "Removable appliance", km: "", zh: "活动矫治器" }, count: "upper & lower", price: "$600 - $900" },
       ],
     },
     {
@@ -120,11 +154,13 @@ window.SITE = {
       name: "Crown",
       short: "A strong cover for a weak or broken tooth.",
       text: "A crown covers the whole tooth to protect it and give back its shape. We match the colour to the teeth around it.",
+      picture: "images/Services/crown.jpg",
+      priceTitle: { en: "Crown", km: "ស្រោបធ្មេញសិប្បនិម្មិត", zh: "牙冠" },
       prices: [
-        { name: "Porcelain and metal crown", price: "" },
-        { name: "Zirconia crown", price: "" },
-        { name: "Full ceramic crown", price: "" },
-        { name: "Bridge, per tooth", price: "" },
+        { name: { en: "Zirconium crown", km: "ធ្មេញសិប្បនិម្មិតប្រភេទស៊ីកូនៀម", zh: "氧化锆牙冠" }, count: "", price: "$300 - $350" },
+        { name: { en: "Titanium crown", km: "ធ្មេញសិប្បនិម្មិតប្រភេទទីតាញ៉ូម", zh: "钛牙冠" }, count: "", price: "$200 - $250" },
+        { name: { en: "Ceramic crown", km: "ធ្មេញសិប្បនិម្មិតប្រភេទសេរ៉ាមិច", zh: "陶瓷牙冠" }, count: "", price: "$100 - $150" },
+        { name: { en: "Fiber post", km: "បណ្តុះបង្គោល", zh: "纤维桩" }, count: "", price: "$40" },
       ],
     },
   ],
@@ -289,7 +325,7 @@ At Qualitooth, kids love us; adults trust us!`,
     photosText: "A few moments from our clinic.",
     helpTitle: "How can we help?",
     helpText: "Chat with us now so we can assist you.",
-    maps: "Find your way to {name}.",
+    branchHours: "Operation hour: 8:00AM - 7:00PM", // under each map
     booking: "Tell us when you would like to come. We will reply to confirm the time.",
     readyTitle: "Ready for your visit?",
     readyText: "Choose a day and a time that work for you.",
@@ -304,6 +340,22 @@ window.realTeam = (team) =>
     const first = window.SITE.team.find((item) => item.id === group.id);
     const example = (person) => !person.photo && /^(Doctor|Dentist) Name$/.test(person.name?.en ?? person.name);
     return first && group.people.length && group.people.every(example) ? { ...first, name: group.name } : group;
+  });
+
+/* A price list saved in the admin page before it had real prices shows the prices from
+   this file. The same for a service saved before it could have a picture on its card.
+   After you save a service in the admin page, the website uses only what you saved. */
+window.realServices = (services) =>
+  services.map((service) => {
+    const first = window.SITE.services.find((item) => item.id === service.id);
+    if (!first) return service;
+    const old = service.prices.every((row) => !row.price && row.count === undefined);
+    return {
+      ...service,
+      picture: service.picture ?? first.picture,
+      priceTitle: service.priceTitle ?? first.priceTitle,
+      prices: old && service.priceTitle === undefined ? first.prices : service.prices,
+    };
   });
 
 /* The About Us text saved in the admin page before it could be long (the first short
