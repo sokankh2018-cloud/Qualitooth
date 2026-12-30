@@ -29,7 +29,7 @@ body {
 h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
 ul { list-style: none; }
 h1, h2, h3 { color: var(--navy); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
-h2 { font-size: clamp(29px, 3.4vw, 42px); }
+h2 { font-size: clamp(20px, 1.4vw + 15px, 32px); }
 h3 { font-size: 22px; letter-spacing: -0.01em; }
 a { color: inherit; text-decoration: none; }
 img { display: block; max-width: 100%; height: auto; }
@@ -108,6 +108,17 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .drop a:hover { background: var(--sand-light); color: var(--navy); }
 /* Kid Patient: a rainbow (50% transparent) with clouds and a sun on a light blue sky */
 .drop a[href="services.html#kid-patient"]:hover { background: #e6f3fd url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 43'%3E%3Cg fill='none' stroke-width='3.6' stroke-opacity='.5'%3E%3Ccircle cx='60' cy='43' r='37.0' stroke='%23ff595e'/%3E%3Ccircle cx='60' cy='43' r='33.4' stroke='%23ff9f1c'/%3E%3Ccircle cx='60' cy='43' r='29.8' stroke='%23ffe14d'/%3E%3Ccircle cx='60' cy='43' r='26.2' stroke='%235fd368'/%3E%3Ccircle cx='60' cy='43' r='22.6' stroke='%234da3ff'/%3E%3Ccircle cx='60' cy='43' r='19.0' stroke='%237a7cff'/%3E%3Ccircle cx='60' cy='43' r='15.4' stroke='%23c77dff'/%3E%3C/g%3E%3Cg fill='%23fff' stroke='%23b9cbd9'%3E%3Cpath d='M4 16a5 5 0 0 1 1-9.800A7 7 0 0 1 18 5a5.500 5.500 0 0 1 4 11Z' transform='translate(10 24)'/%3E%3Cpath d='M4 16a5 5 0 0 1 1-9.800A7 7 0 0 1 18 5a5.500 5.500 0 0 1 4 11Z' transform='translate(82 24)'/%3E%3C/g%3E%3Ccircle cx='89' cy='12' r='5.5' fill='%23ffc933'/%3E%3Cpath d='M96.2 12.0L98.6 12.0M94.1 17.1L95.8 18.8M89.0 19.2L89.0 21.6M83.9 17.1L82.2 18.8M81.8 12.0L79.4 12.0M83.9 6.9L82.2 5.2M89.0 4.8L89.0 2.4M94.1 6.9L95.8 5.2' stroke='%23ffb01f' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") right bottom / 110px 43px no-repeat; color: #2b4054; }
+/* The other services show their own icon (SERVICE_ICONS in site.js) in their own color.
+   --blue is the color of the icon, --row the background. 50% makes it transparent */
+.drop a { position: relative; }
+.drop a[href="services.html#general-service"] { --blue: #1f8a7d; --row: #c9eee8; }
+.drop a[href="services.html#implant"] { --blue: #6a5bb8; --row: #ded8f7; }
+.drop a[href="services.html#ortho"] { --blue: #cc5570; --row: #fbd3dc; }
+.drop a[href="services.html#crown"] { --blue: #b3780f; --row: #fbe3a8; }
+.drop a:has(.service-icon):hover { background: color-mix(in srgb, var(--row) 50%, transparent); color: #2b4054; }
+.drop .service-icon { position: absolute; right: 10px; top: calc(50% - 19px); width: 76px; height: 38px; fill: none; stroke: var(--blue); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; pointer-events: none; }
+.drop a:hover .service-icon { opacity: 1; }
+.drop .service-icon .stars { fill: var(--blue); stroke: none; opacity: 0.45; }
 .drop-wide { width: 750px; padding: 22px; display: grid; grid-template-columns: 250px 1fr; gap: 22px; left: -120px; }
 .drop-wide > div + div { border-left: 1px solid var(--line); padding-left: 22px; }
 .drop-columns { display: grid; grid-template-rows: repeat(5, auto); grid-auto-flow: column; }
@@ -172,7 +183,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .hero, .page-top { overflow-x: clip; }
 
 .page-top .wrap { padding-block: clamp(56px, 7vw, 92px); }
-.page-top h1 { font-size: clamp(38px, 5vw, 62px); }
+.page-top h1 { font-size: clamp(28px, 2.4vw + 19px, 48px); }
 .page-top p { max-width: 58ch; margin-top: 16px; }
 
 /* ---------- Contact details ---------- */
@@ -185,9 +196,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* ---------- Long home page: every page, one under the other ---------- */
 .long h4, .long h5 { margin: 0; color: var(--navy); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
-.long h2 { font-size: clamp(36px, 4.6vw, 56px); }
-.long h3 { font-size: clamp(28px, 3.2vw, 38px); }
-.long h4 { font-size: clamp(24px, 2.4vw, 30px); }
+.long h2 { font-size: clamp(26px, 2.1vw + 18.4px, 44px); }
+.long h3 { font-size: clamp(20px, 1.2vw + 15.6px, 30px); }
+.long h4 { font-size: clamp(16px, 1vw + 12.4px, 24px); }
 .long h5 { font-size: 22px; }
 .long-part { padding-block: clamp(64px, 8vw, 112px); }
 .long-sub { margin-top: clamp(44px, 5vw, 68px); }
@@ -537,9 +548,8 @@ a.chat:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
 main > .help { display: grid; align-content: center; min-height: 100svh; margin-top: calc(-1 * var(--bar-height)); padding-top: var(--bar-height); }
 
 /* ---------- Normal text: one size in every topic ----------
-   19px on a computer. On a phone the letters get smaller, so a line of the About Us text
-   (680px wide on a computer) fits on the screen. */
-.intro p, .page-top p, .service p, .packages-note, .team > p, .map-foot p, .strip p, .form-end p, .two .details { font-size: min(19px, (100vw - 26px) * 19 / 680); }
+   19px on a computer. It gets smaller on a small screen, but never under 12px. */
+.intro p, .page-top p, .service p, .packages-note, .team > p, .map-foot p, .strip p, .form-end p, .two .details { font-size: clamp(12px, (100vw - 26px) * 19 / 680, 19px); }
 
 /* ---------- Small laptop ---------- */
 @media (max-width: 1120px) {
@@ -587,6 +597,8 @@ main > .help { display: grid; align-content: center; min-height: 100svh; margin-
 
 @media (max-width: 700px) {
   .page-top p, .service p { max-width: none; }
+  /* the titles in the form, next to the smaller titles */
+  #bookingForm .form-title { font-size: 17px; }
   /* small words, but still enough room for the finger */
   .intro .text-link, .branch-phone a { padding-block: 14px; }
 

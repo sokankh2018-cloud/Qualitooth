@@ -233,62 +233,6 @@ function waveCape(canvas, signal) {
   });
 }
 
-/* ---------- The About Us text on a phone ----------
-   Every line ends at the same word as on a computer. The letters get smaller, so the
-   lines fit the screen. It is measured again for every text, also after a change in admin. */
-function keepLines(texts, signal) {
-  if (!texts.length) return;
-  const words = texts.map((text) => text.innerHTML);
-  const box = texts[0].parentElement;
-  let screen;
-  const lay = () => {
-    screen = document.documentElement.clientWidth;
-    const reset = () => texts.forEach((text, index) => {
-      text.innerHTML = words[index];
-      text.removeAttribute("style");
-    });
-    reset();
-    const look = getComputedStyle(texts[0]);
-    const size = parseFloat(look.fontSize);
-    // First as wide as on a computer (see .intro and .page-top p in style.css)
-    texts.forEach((text) => { Object.assign(text.style, { fontSize: "19px", width: box.matches(".intro") ? "680px" : look.maxWidth }); });
-    if (box.getBoundingClientRect().width >= parseFloat(look.width)) return reset();
-
-    // Find where the lines end, and keep them there
-    let widest = 0;
-    texts.forEach((text) => {
-      const breaks = [];
-      const range = document.createRange();
-      const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
-      let line;
-      while (walker.nextNode()) {
-        const node = walker.currentNode;
-        for (let index = 0; index < node.length; index++) {
-          range.setStart(node, index);
-          range.setEnd(node, index + 1);
-          const place = range.getBoundingClientRect();
-          if (!place.width) continue;
-          const middle = place.top + place.height / 2;
-          if (line === undefined || middle > line + size) {
-            if (line !== undefined && !(index === 0 && node.previousSibling?.nodeName === "BR")) breaks.push([node, index]);
-            line = middle;
-          }
-        }
-      }
-      breaks.reverse().forEach(([node, index]) => node.splitText(index).before(document.createElement("br")));
-      Object.assign(text.style, { whiteSpace: "nowrap", width: "" });
-      range.selectNodeContents(text);
-      widest = Math.max(widest, range.getBoundingClientRect().width);
-    });
-    // Then the phone size from style.css, or smaller when a line does not fit
-    const space = screen - box.getBoundingClientRect().left - parseFloat(getComputedStyle(box).paddingLeft) - 8;
-    texts.forEach((text) => { text.style.fontSize = `${Math.min(size, Math.floor((space / widest) * 19 * 20) / 20)}px`; });
-  };
-  lay();
-  document.fonts.addEventListener("loadingdone", lay, { signal });
-  addEventListener("resize", () => { if (document.documentElement.clientWidth !== screen) lay(); }, { signal });
-}
-
 /* Makes the whole page. "preview" is only used inside the admin page. */
 function drawSite(content, preview) {
   drawing?.abort();
@@ -353,6 +297,11 @@ function drawSite(content, preview) {
   const allPackages = packageGroups.flatMap((group) => group.packages);
 
   const serviceLink = (service) => `services.html#${service.id}`;
+  // In the menu the icon of a service shows on hover. Kid Patient has a rainbow in style.css
+  const hoverIcon = ({ id }) =>
+    SERVICE_ICONS[id] && id !== "kid-patient"
+      ? `<svg class="service-icon" viewBox="-48 0 96 48" aria-hidden="true"><path class="stars" d="M-17 7q0 7 7 7q-7 0-7 7q0-7-7-7q7 0 7-7ZM-30 25q0 5 5 5q-5 0-5 5q0-5-5-5q5 0 5-5ZM-10 33q0 4 4 4q-4 0-4 4q0-4-4-4q4 0 4-4Z"/>${SERVICE_ICONS[id]}</svg>`
+      : "";
   const packageLink = (item) => `packages.html#${item.id}`;
   // The heading already says "Our Packages", so "Single Package" is just "Single" in the menu and on the card
   const shortName = (item) => t(item.name).replace(/ Package$|^កញ្ចប់|套餐/, "").trim() || t(item.name);
@@ -379,7 +328,7 @@ function drawSite(content, preview) {
           <div class="drop drop-wide" id="drop-care">
             <div>
               <a class="drop-title" href="services.html" ${here("services")}>${say("Our Service & Price List")}</a>
-              ${list(services, (service) => `<a href="${serviceLink(service)}">${say(service.name)}</a>`)}
+              ${list(services, (service) => `<a href="${serviceLink(service)}">${say(service.name)}${hoverIcon(service)}</a>`)}
             </div>
             <div>
               <a class="drop-title" href="packages.html" ${here("packages")}>${say("Our Packages")}</a>
@@ -1207,7 +1156,6 @@ function drawSite(content, preview) {
   waveCape(document.querySelector(".helper canvas"), signal);
 
   // The About Us text has the same lines on every screen
-  keepLines([...document.querySelectorAll(page === "about" ? ".page-top p" : ".tone-about .intro:first-child p")], signal);
 
   if (preview) return;
 
