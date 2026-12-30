@@ -755,10 +755,10 @@ function drawSite(content, preview) {
     },
   ];
   const chatHtml = ({ label, link, icon }) => {
-    const inside = `<i><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i><b>${label}</b>`;
+    const inside = `<i><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i>`;
     return link
-      ? `<li><a class="chat" href="${safe(link)}" target="_blank" rel="noopener">${inside}</a></li>`
-      : `<li><span class="chat">${inside}<small>${say("Coming soon")}</small></span></li>`;
+      ? `<li><a class="chat" href="${safe(link)}" target="_blank" rel="noopener">${inside}<span><b>${label}</b></span></a></li>`
+      : `<li><span class="chat">${inside}<span><b>${label}</b><small>${say("Coming soon")}</small></span></span></li>`;
   };
   // An eye of the tooth: "look" moves the pupil a little and "lid" closes the eye (see style.css)
   const eyeHtml = (id, [x, y, width, height], pupil, light, lid) => `
@@ -770,13 +770,14 @@ function drawSite(content, preview) {
           </g>`;
   const helpHtml = (h) => `
     <section class="help" id="contact">
-      <svg class="help-waves" viewBox="0 0 2000 520" preserveAspectRatio="none" aria-hidden="true">
-        <path fill="#4a667f" d="M0 340C150 430 300 474 500 496 700 514 860 512 1010 520H0Z"/>
-        <path fill="#d9e3eb" fill-opacity="0.35" d="M1000 520C1380 470 1620 262 2000 150V262C1690 340 1480 490 1130 520Z"/>
-        <path fill="#4a667f" d="M1090 520C1470 486 1680 330 2000 252V400C1790 420 1610 500 1400 520Z"/>
-        <path fill="#2b4054" d="M1370 520C1610 498 1790 404 2000 384V520Z"/>
-      </svg>
       <div class="wrap help-parts">
+        <svg class="help-waves" viewBox="0 0 2000 520" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="#4a667f" d="M0 340C150 430 300 474 500 496 700 514 860 512 1010 520H0Z"/>
+          <path fill="#d9e3eb" fill-opacity="0.35" d="M1000 520C1380 470 1620 262 2000 150V262C1690 340 1480 490 1130 520Z"/>
+          <path fill="#4a667f" d="M1090 520C1470 486 1680 330 2000 252V400C1790 420 1610 500 1400 520Z"/>
+          <path fill="#2b4054" d="M1370 520C1610 498 1790 404 2000 384V520Z"/>
+        </svg>
+        <a class="help-logo" href="index.html"><img src="images/Logo/L3-white.png" width="377" height="349" alt="${say("{name}, home", { name: clinic })}"></a>
         <div class="help-words">
           <${h}>${say(texts.helpTitle)}</${h}>
           <p>${say(texts.helpText)}</p>
@@ -1265,7 +1266,7 @@ function drawSite(content, preview) {
    (see style.css). If this does not work, everything is simply visible. */
 const ARRIVING = `.intro > *, .jump a, .service > *, tbody tr, .package-group > :first-child, .package,
   .team > :not(ul), .person, .team-photos li, .two > :not(.intro), #bookingForm > *, .branch > h2, .branch > h3, .map, .map-foot, .strip,
-  .help-words > :not(ul), .chats li`;
+  .help-logo, .help-words > :not(ul), .chats li`;
 
 function bringIn(signal, skipSeen) {
   if (!window.IntersectionObserver || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
