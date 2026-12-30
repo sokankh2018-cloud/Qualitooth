@@ -354,7 +354,7 @@ function drawSite(content, preview) {
 
   const serviceLink = (service) => `services.html#${service.id}`;
   const packageLink = (item) => `packages.html#${item.id}`;
-  // The heading already says "Our Package", so "Single Package" is just "Single" in the menu and on the card
+  // The heading already says "Our Packages", so "Single Package" is just "Single" in the menu and on the card
   const shortName = (item) => t(item.name).replace(/ Package$|^កញ្ចប់|套餐/, "").trim() || t(item.name);
   const teamLink = (group) => `about.html#${group.id}`;
   const bookLink = (choice) => `booking.html?for=${encodeURIComponent(choice)}`;
@@ -382,7 +382,7 @@ function drawSite(content, preview) {
               ${list(services, (service) => `<a href="${serviceLink(service)}">${say(service.name)}</a>`)}
             </div>
             <div>
-              <a class="drop-title" href="packages.html" ${here("packages")}>${say("Our Package")}</a>
+              <a class="drop-title" href="packages.html" ${here("packages")}>${say("Our Packages")}</a>
               <div class="drop-columns">
                 ${list(allPackages, (item) => `<a href="${packageLink(item)}">${safe(shortName(item))}</a>`)}
               </div>
@@ -475,7 +475,7 @@ function drawSite(content, preview) {
      long home page. "h" is the size of the heading: h2, h3, h4... */
   const intros = {
     services: [say("Our Service & Price List"), say(texts.services)],
-    packages: [say("Our Package"), say(texts.packages)],
+    packages: [say("Our Packages"), say(texts.packages)],
     about: [say("About Us"), paragraphs(texts.about, { name: clinic })],
     maps: [say("Maps"), say(texts.maps, { name: clinic })],
     booking: [say("Book Appointment"), say(texts.booking)],
@@ -819,7 +819,7 @@ function drawSite(content, preview) {
           ${servicesHtml("h4")}
         </div>
         <div class="tone-packages" id="packages"><div class="wrap long-part">
-          <div class="intro"><h3>${say("Our Package")}</h3><p>${say(texts.packagesLead)}${gap}${intros.packages[1]}</p></div>
+          <div class="intro"><h3>${say("Our Packages")}</h3><p>${say(texts.packagesLead)}${gap}${intros.packages[1]}</p></div>
           ${packagesHtml("h4", "h5")}
         </div></div>
       </section>

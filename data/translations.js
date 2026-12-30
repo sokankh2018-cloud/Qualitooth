@@ -14,7 +14,7 @@ window.TRANSLATIONS = {
   "Dentist in Phnom Penh": { km: "ពេទ្យធ្មេញនៅភ្នំពេញ", zh: "金边牙科诊所" },
   "Dental Care": { km: "ការថែទាំធ្មេញ", zh: "牙科护理" },
   "Our Service & Price List": { km: "សេវាកម្ម និងតារាងតម្លៃ", zh: "服务项目与价格" },
-  "Our Package": { km: "កញ្ចប់សេវារបស់យើង", zh: "我们的套餐" },
+  "Our Packages": { km: "កញ្ចប់សេវារបស់យើង", zh: "我们的套餐" },
   "Package": { km: "កញ្ចប់សេវា", zh: "套餐" },
   "About Us": { km: "អំពីយើង", zh: "关于我们" },
   "Contact Us": { km: "ទំនាក់ទំនង", zh: "联系我们" },
