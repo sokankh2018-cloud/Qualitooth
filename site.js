@@ -251,7 +251,7 @@ function keepLines(texts, signal) {
     const look = getComputedStyle(texts[0]);
     const size = parseFloat(look.fontSize);
     // First as wide as on a computer (see .intro and .page-top p in style.css)
-    texts.forEach((text) => { text.style.width = box.matches(".intro") ? "680px" : look.maxWidth; });
+    texts.forEach((text) => { Object.assign(text.style, { fontSize: "19px", width: box.matches(".intro") ? "680px" : look.maxWidth }); });
     if (box.getBoundingClientRect().width >= parseFloat(look.width)) return reset();
 
     // Find where the lines end, and keep them there
@@ -280,9 +280,9 @@ function keepLines(texts, signal) {
       range.selectNodeContents(text);
       widest = Math.max(widest, range.getBoundingClientRect().width);
     });
-    // Then as big as the screen allows
+    // Then the phone size from style.css, or smaller when a line does not fit
     const space = screen - box.getBoundingClientRect().left - parseFloat(getComputedStyle(box).paddingLeft) - 8;
-    texts.forEach((text) => { text.style.fontSize = `${Math.min(size, Math.floor((space / widest) * size * 20) / 20)}px`; });
+    texts.forEach((text) => { text.style.fontSize = `${Math.min(size, Math.floor((space / widest) * 19 * 20) / 20)}px`; });
   };
   lay();
   document.fonts.addEventListener("loadingdone", lay, { signal });

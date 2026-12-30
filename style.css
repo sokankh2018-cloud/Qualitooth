@@ -173,7 +173,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 .page-top .wrap { padding-block: clamp(56px, 7vw, 92px); }
 .page-top h1 { font-size: clamp(38px, 5vw, 62px); }
-.page-top p { font-size: 19px; max-width: 58ch; margin-top: 16px; }
+.page-top p { max-width: 58ch; margin-top: 16px; }
 
 /* ---------- Contact details ---------- */
 .details dt { font-weight: 600; color: var(--navy); }
@@ -192,7 +192,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .long-part { padding-block: clamp(64px, 8vw, 112px); }
 .long-sub { margin-top: clamp(44px, 5vw, 68px); }
 .intro { max-width: 680px; }
-.intro p { margin-top: 16px; font-size: 19px; }
+.intro p { margin-top: 16px; }
 .intro b { color: var(--navy); font-weight: 600; }
 .text-link { text-decoration: underline; text-underline-offset: 4px; }
 .long .jump { padding-top: 28px; }
@@ -343,7 +343,7 @@ td b { color: var(--navy); font-weight: 700; }
 /* The maps of the branches: next to each other, on a phone one under the other */
 .branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 0 28px; }
 .branch { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
-.branch > :is(h2, h3) { margin-bottom: 18px; font-size: clamp(24px, 3vw, 30px); }
+.branch > :is(h2, h3) { margin-bottom: 18px; }
 .branch .map { height: clamp(320px, 40vw, 480px); }
 .branch:only-child { grid-column: 1 / -1; }
 .branch:nth-child(n + 3) { margin-top: 52px; }
@@ -458,7 +458,7 @@ dialog pre { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wra
 .form-end { display: grid; gap: 12px; }
 .form-end .button { gap: 10px; width: 100%; min-height: 58px; font-size: 18px; }
 .form-end .button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.form-end p { font-size: 15px; text-align: center; }
+.form-end p { text-align: center; }
 @media (max-width: 600px) {
   .form-part { grid-template-columns: minmax(0, 1fr); }
   .ages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -536,6 +536,11 @@ a.chat:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
 /* contact.html shows only this banner */
 main > .help { display: grid; align-content: center; min-height: 100svh; margin-top: calc(-1 * var(--bar-height)); padding-top: var(--bar-height); }
 
+/* ---------- Normal text: one size in every topic ----------
+   19px on a computer. On a phone the letters get smaller, so a line of the About Us text
+   (680px wide on a computer) fits on the screen. */
+.intro p, .page-top p, .service p, .packages-note, .team > p, .map-foot p, .strip p, .form-end p, .two .details { font-size: min(19px, (100vw - 26px) * 19 / 680); }
+
 /* ---------- Small laptop ---------- */
 @media (max-width: 1120px) {
   .bar { gap: 12px; }
@@ -581,6 +586,10 @@ main > .help { display: grid; align-content: center; min-height: 100svh; margin-
 }
 
 @media (max-width: 700px) {
+  .page-top p, .service p { max-width: none; }
+  /* small words, but still enough room for the finger */
+  .intro .text-link, .branch-phone a { padding-block: 14px; }
+
   .branches { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .branch + .branch { margin-top: 52px; }
   /* Meet our team: all photos fit on about one screen. site.js gives each photo its part of the row */
