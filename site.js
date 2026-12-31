@@ -345,7 +345,7 @@ function drawSite(content, preview) {
             ${teamPhotos.length ? `<a href="about.html#team-photos">${say(texts.photosTitle)}</a>` : ""}
           </div>
         </div>
-        <div class="item ${current("contact")}"><a class="top" href="#contact" ${here("contact")}>${say("Contact Us")}</a></div>
+        <div class="item ${current("contact")}"><a class="top" href="contact.html" ${here("contact")}>${say("Contact Us")}</a></div>
         <div class="item ${current("maps")}"><a class="top" href="maps.html" ${here("maps")}>${say("Maps")}</a></div>
         <a class="button book" href="booking.html" ${here("booking")}>${say("Book Appointment")}</a>
       </nav>
@@ -370,23 +370,15 @@ function drawSite(content, preview) {
   ].filter(Boolean);
   const soon = `<span class="soon">${say("Coming soon")}</span>`;
 
-  const channelsHtml = channels.length
-    ? list(channels, (c) => `<div><dt>${say(c.label)}</dt><dd><a href="${safe(c.link)}">${safe(c.text)}</a></dd></div>`)
-    : `<div><dt>${say("Phone")}</dt><dd>${soon}</dd></div>`;
-  const hoursHtml = contact.hours.length
-    ? list(contact.hours, (row) => `<span class="hours"><span>${say(row.days)}</span><span>${say(row.time)}</span></span>`)
-    : soon;
   const branches = content.branches || [];
-  // The address from the admin page, or else the address of each branch
-  const addressHtml = en(contact.address)
-    ? say(contact.address)
-    : list(branches, (branch) => `<span class="branch-address"><b>${say(branch.name)}</b><br>${say(branch.address) || soon}</span>`) || soon;
-  const detailsHtml = `
-    <dl class="details">
-      ${channelsHtml}
-      <div><dt>${say("Opening hours")}</dt><dd>${hoursHtml}</dd></div>
-      <div><dt>${say("Address")}</dt><dd>${addressHtml}</dd></div>
-    </dl>`;
+  // More details from the admin page. An empty one is not shown
+  const detail = (label, html) => `<div><dt>${say(label)}</dt><dd>${html}</dd></div>`;
+  const details = [
+    ...channels.map((c) => detail(c.label, `<a href="${safe(c.link)}">${safe(c.text)}</a>`)),
+    contact.hours.length && detail("Opening hours", list(contact.hours, (row) => `<span class="hours"><span>${say(row.days)}</span><span>${say(row.time)}</span></span>`)),
+    en(contact.address) && detail("Address", say(contact.address)),
+  ].filter(Boolean).join("");
+  const detailsHtml = details && `<dl class="details">${details}</dl>`;
 
   const place = contact.map || en(contact.address);
   const noMap = `<div class="map map-empty"><img src="images/Logo/tooth.svg" alt=""><p>${say("Our map is coming soon.")}</p></div>`;
@@ -609,6 +601,50 @@ function drawSite(content, preview) {
           ${place ? `<a class="button" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}">${say("Get directions")}</a>` : ""}
         </div>`;
 
+  /* ---------- Contact cards and the buttons at the bottom of a phone ----------
+     Two numbers with "/" between them: the first is for calls, the last is Telegram */
+  const phoneIcon = `<path d="M6.600 10.800a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25 11.400 11.400 0 0 0 3.600.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.2 2.450.57 3.570a1 1 0 0 1-.25 1.020Z"/>`;
+  const pinIcon = `<path d="M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8Zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/>`;
+  const clockIcon = `<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 10.600 3.500 2-1 1.700-4.500-2.600V6.500h2Z"/>`;
+  const dayIcon = `<path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2Zm-2 8h14v9H5Z"/>`;
+  const icon = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+  const numbersOf = (branch) => (branch.phone || "").split("/").map((number) => number.trim()).filter(Boolean);
+  const callLink = (number) => `tel:${digits(number)}`;
+  const telegramLink = (number) => `https://t.me/${digits(number).replace(/^0/, "+855")}`;
+  const contactCards = (h) => `
+    <div class="contact-cards">${list(branches, (branch) => {
+      const numbers = numbersOf(branch);
+      return `
+      <div class="contact-card">
+        <${h}>${safe(branchPlace(branch))}</${h}>
+        ${t(texts.branchHours) ? `<p>${icon(clockIcon)}<span>${say(texts.branchHours)}</span></p>` : ""}
+        <p>${icon(pinIcon)}<span>${say(branch.address) || soon}</span></p>
+        <div class="contact-buttons">
+          ${numbers.length ? `<a href="${callLink(numbers[0])}">${icon(phoneIcon)}<span><small>${say("Call")}</small>${safe(numbers[0])}</span></a>` : ""}
+          ${numbers.length > 1 ? `<a href="${telegramLink(numbers.at(-1))}" target="_blank" rel="noopener">${icon(chats[1].icon)}<span><small>Telegram</small>${safe(numbers.at(-1))}</span></a>` : ""}
+          <a class="go" href="${safe(directions(branch))}" target="_blank" rel="noopener">${icon(pinIcon)}${say("Get directions")}</a>
+        </div>
+      </div>`;
+    })}</div>`;
+  const sheetRow = (link, path, title, text) =>
+    `<a class="sheet-row" href="${safe(link)}" ${link.startsWith("tel:") ? "" : 'target="_blank" rel="noopener"'}><i>${icon(path)}</i><span><b>${title}</b>${text}</span></a>`;
+  const sheet = (id, title, rows) => `
+    <dialog class="sheet" id="${id}" aria-labelledby="${id}Title">
+      <h2 id="${id}Title">${say(title)}</h2>${rows}
+      <button class="button line-dark" data-close>${say("Close")}</button>
+    </dialog>`;
+  const quickHtml = () => `
+    ${page === "booking" ? "" : `<nav class="quick" aria-label="${say("Contact Us")}">
+      <button data-sheet="callSheet">${icon(phoneIcon)}${say("Call")}</button>
+      <button data-sheet="chatSheet">${icon(chats[1].icon)}${say("Chat")}</button>
+      <a href="booking.html">${icon(dayIcon)}${say("Book now")}</a>
+    </nav>`}
+    ${sheet("callSheet", "Which branch?", list(branches.filter((branch) => numbersOf(branch).length), (branch) =>
+      sheetRow(callLink(numbersOf(branch)[0]), phoneIcon, safe(branchPlace(branch)), safe(numbersOf(branch)[0]))))}
+    ${sheet("chatSheet", "Chat with us", list(branches.filter((branch) => numbersOf(branch).length > 1), (branch) =>
+      sheetRow(telegramLink(numbersOf(branch).at(-1)), chats[1].icon, "Telegram", safe(branchPlace(branch))))
+      + (chats[0].link ? sheetRow(chats[0].link, chats[0].icon, "Facebook Messenger", clinic) : ""))}`;
+
   const sendLabel = canSendBookings
     ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z"/></svg>${say("Send request")}`
     : say("Continue");
@@ -727,9 +763,8 @@ function drawSite(content, preview) {
   };
 
   /* ---------- "How can we help?" ----------
-     The banner at the bottom of every page. "Contact Us" in the menu goes to it, and
-     contact.html shows only this banner. The two links come from the contact details in
-     the admin page. An empty one shows "Coming soon" and is not a link. */
+     The banner at the bottom of every page. The two links come from the contact details
+     in the admin page. Without a Telegram there, the button asks which branch to chat with. */
   const chats = [
     {
       label: "Facebook Messenger",
@@ -746,7 +781,7 @@ function drawSite(content, preview) {
     const inside = `<i><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i>`;
     return link
       ? `<li><a class="chat" href="${safe(link)}" target="_blank" rel="noopener">${inside}<span><b>${label}</b></span></a></li>`
-      : `<li><span class="chat">${inside}<span><b>${label}</b><small>${say("Coming soon")}</small></span></span></li>`;
+      : `<li><button type="button" class="chat" data-sheet="chatSheet">${inside}<span><b>${label}</b></span></button></li>`;
   };
   // An eye of the tooth: "look" moves the pupil a little and "lid" closes the eye (see style.css)
   const eyeHtml = (id, [x, y, width, height], pupil, light, lid) => `
@@ -825,7 +860,7 @@ function drawSite(content, preview) {
 
       <section class="long tone-booking" id="booking"><div class="wrap long-part two">
         <div class="intro"><h2>${intros.booking[0]}</h2><p><b>${say(texts.readyTitle)}</b> ${say(texts.readyText)}</p><p>${intros.booking[1]}</p>
-          <p><b>${say("Prefer to talk?")}</b> <a class="text-link" href="#contact">${say("See how to reach us")}</a></p>
+          <p><b>${say("Prefer to talk?")}</b> <a class="text-link" href="contact.html">${say("See how to reach us")}</a></p>
         </div>
         ${formHtml}
       </div></section>
@@ -845,7 +880,9 @@ function drawSite(content, preview) {
       <div class="wrap">${teamHtml("h2")}</div>
       ${bookingStrip}`,
 
-    contact: () => helpHtml("h1"),
+    contact: () => `
+      ${top(say("Contact Us"), say("Call, chat or visit the branch near you."))}
+      <div class="wrap section">${contactCards("h2")}${detailsHtml}</div>`,
 
     maps: () => `
       ${top(...intros.maps)}
@@ -855,12 +892,12 @@ function drawSite(content, preview) {
       ${top(...intros.booking)}
       <div class="wrap section two">
         ${formHtml}
-        <div><h2>${say("Prefer to talk?")}</h2>${detailsHtml}</div>
+        <div><h2>${say("Prefer to talk?")}</h2>${contactCards("h3")}${detailsHtml}</div>
       </div>
       ${popupHtml}`,
   };
 
-  const html = `${header}<main id="main">${pages[page]()}</main>${page === "contact" ? "" : `<footer>${helpHtml("h2")}</footer>`}`;
+  const html = `${header}<main id="main">${pages[page]()}</main><footer>${helpHtml("h2")}${quickHtml()}</footer>`;
   document.querySelectorAll("body > :is(.skip, .bar, main, footer)").forEach((part) => part.remove());
   document.body.insertAdjacentHTML("afterbegin", html);
 
@@ -969,6 +1006,24 @@ function drawSite(content, preview) {
       openPackage(id);
     });
   });
+
+  /* ---------- The buttons at the bottom of a phone ---------- */
+  document.querySelectorAll("[data-sheet]").forEach((button) => {
+    button.onclick = () => document.getElementById(button.dataset.sheet).showModal();
+  });
+  document.querySelectorAll(".sheet").forEach((popup) => {
+    popup.onclick = (event) => {
+      if (event.target === popup || event.target.closest("[data-close], a")) popup.close();
+    };
+  });
+  // They go away while the booking form is on the screen
+  const quick = document.querySelector(".quick");
+  const formOnPage = document.getElementById("bookingForm");
+  if (quick && formOnPage) {
+    const watcher = new IntersectionObserver((entries) => quick.classList.toggle("away", entries.at(-1).isIntersecting), { rootMargin: "0px 0px -25% 0px" });
+    watcher.observe(formOnPage);
+    signal.addEventListener("abort", () => watcher.disconnect());
+  }
 
   /* ---------- Change the language ----------
      The page loads again in the new language, at the same place, and keeps
