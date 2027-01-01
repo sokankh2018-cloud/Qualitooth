@@ -388,6 +388,28 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .team-photos img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
 .team-photos .no-photo { object-fit: contain; padding: 12%; opacity: 0.35; filter: brightness(0) invert(1); }
 
+/* ---------- Awards in About Us. A tap shows only the award, in 3D ---------- */
+.awards { display: grid; grid-template-columns: repeat(3, minmax(0, 233px)); gap: 20px; margin-top: 32px; }
+.awards button { position: relative; display: block; width: 100%; padding: 0; border-radius: 36px; overflow: hidden; aspect-ratio: 1; }
+.awards img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.awards i { position: absolute; right: 14px; bottom: 14px; padding: 5px 11px; border-radius: 20px; background: #2b4054; color: #fff; font: 700 14px/1.2 "Hanken Grotesk", sans-serif; }
+.awards button:focus-visible { outline: 3px solid #fff; }
+/* Only the award, without a box around it */
+.award-popup { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; overflow: hidden; background: none; }
+.award-popup::backdrop { background: #182633e0; backdrop-filter: blur(6px); }
+.award-view { height: calc(100% - 56px); }
+.award-view canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; outline: 0; }
+.award-view canvas:active { cursor: grabbing; }
+.award-view img { width: 100%; height: 100%; object-fit: contain; }
+.award-popup .popup-close { top: 20px; right: 20px; }
+.award-popup p { position: absolute; inset: auto 0 max(16px, env(safe-area-inset-bottom)); margin: 0; text-align: center; color: #fff; font-weight: 600; pointer-events: none; }
+@media (hover: hover) { .awards button:hover img { transform: scale(1.06); } }
+@media (max-width: 760px) {
+  .awards { gap: 10px; margin-top: 22px; }
+  .awards button { border-radius: 20px; }
+  .awards i { right: 7px; bottom: 7px; padding: 3px 8px; font-size: 12px; }
+}
+
 /* ---------- Contact, maps, booking ---------- */
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px 72px; align-items: start; }
 .card { background: var(--sand-light); border-radius: var(--radius); padding: clamp(24px, 4vw, 44px); }

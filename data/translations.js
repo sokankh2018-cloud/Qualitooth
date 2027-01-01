@@ -263,6 +263,8 @@ window.TRANSLATIONS = {
   },
   "Send with {way}": { km: "ផ្ញើតាម {way}", zh: "通过{way}发送" },
   "Copy text": { km: "ចម្លងអត្ថបទ", zh: "复制文字" },
+  "Award": { km: "ពានរង្វាន់", zh: "奖杯" },
+  "Drag to turn the award": { km: "អូសដើម្បីបង្វិលពានរង្វាន់", zh: "拖动即可旋转奖杯" },
   "Close": { km: "បិទ", zh: "关闭" },
   "Copied": { km: "បានចម្លង", zh: "已复制" },
   "Selected, now copy it": { km: "បានជ្រើសរើសហើយ សូមចម្លង", zh: "已选中，请复制" },

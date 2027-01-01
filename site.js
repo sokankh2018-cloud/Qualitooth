@@ -387,9 +387,9 @@ function drawSite(content, preview) {
     : noMap;
 
   /* ---------- Parts of pages ---------- */
-  const top = (title, text) => `
+  const top = (title, text, more = "") => `
     <section class="page-top"><div class="wrap">
-      <h1>${title}</h1>${text ? `<p>${text}</p>` : ""}
+      <h1>${title}</h1>${text ? `<p>${text}</p>` : ""}${more}
     </div></section>`;
 
   // A long position goes to a new line after "&", so "Oral Surgeon" stays together
@@ -817,6 +817,26 @@ function drawSite(content, preview) {
       </div>
     </section>`;
 
+  /* ---------- Awards in About Us ----------
+     A tap opens the award in 3D. The photos are in images/Awards, the 3D parts in data/awards. */
+  const awards = [
+    { id: "dental-students-2018", name: "Cambodian Dental Students Association, 2018" },
+    { id: "dental-association-2019", name: "Cambodian Dental Association, CDAMEX 2019" },
+    { id: "apdsa-2019", name: "APDSA Cambodia, 2019" },
+  ];
+  const awardsHtml = `
+        <ul class="awards">${list(awards, ({ id, name }) => `
+          <li><button type="button" data-award="${id}" aria-haspopup="dialog" aria-label="${say("Award")}: ${safe(name)}, 3D">
+            <img src="images/Awards/${id}.webp" width="600" height="600" alt="" loading="lazy"><i>3D</i>
+          </button></li>`)}
+        </ul>`;
+  const awardPopupHtml = `
+      <dialog class="award-popup" id="awardPopup" aria-label="${say("Award")}">
+        <button class="popup-close" aria-label="${say("Close")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <div class="award-view"></div>
+        <p>${say("Drag to turn the award")}</p>
+      </dialog>`;
+
   /* ---------- Pages ---------- */
   const pages = {
     // The long home page: the banner, then every page in the order of the menu
@@ -850,8 +870,10 @@ function drawSite(content, preview) {
 
       <section class="long dark tone-about" id="about"><div class="wrap long-part">
         <div class="intro"><h2>${intros.about[0]}</h2><p>${t(texts.aboutLead) ? `<b>${say(texts.aboutLead)}${fullStop}</b>${gap}` : ""}${intros.about[1]}</p></div>
+        ${awardsHtml}
         ${teamHtml("h3")}
       </div></section>
+      ${awardPopupHtml}
 
       <section class="long dark tone-maps" id="maps"><div class="wrap long-part">
         <div class="intro"><h2>${intros.maps[0]}</h2></div>
@@ -876,9 +898,10 @@ function drawSite(content, preview) {
       <div class="wrap">${packagesHtml("h2", "h3")}</div>`,
 
     about: () => `
-      ${top(...intros.about)}
+      ${top(...intros.about, awardsHtml)}
       <div class="wrap">${teamHtml("h2")}</div>
-      ${bookingStrip}`,
+      ${bookingStrip}
+      ${awardPopupHtml}`,
 
     contact: () => `
       ${top(say("Contact Us"), say("Call, chat or visit the branch near you."))}
@@ -998,6 +1021,41 @@ function drawSite(content, preview) {
       if (event.target === popup || event.target.closest(".popup-close")) popup.close();
     };
   });
+
+  /* ---------- Awards: a tap opens the award in 3D ----------
+     The 3D files are only loaded at the first tap, so the page stays fast. */
+  const awardPopup = document.getElementById("awardPopup");
+  if (awardPopup) {
+    const place = awardPopup.querySelector(".award-view");
+    let stop;
+    const openAward = async (id) => {
+      const canvas = Object.assign(document.createElement("canvas"), { tabIndex: 0 }); // the arrow keys also turn it
+      place.replaceChildren(canvas);
+      awardPopup.showModal();
+      try {
+        await loadScript("data/awards/three.min.js");
+        await Promise.all([loadScript("data/awards/view.js"), loadScript(`data/awards/print-${id}.js`)]);
+        const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const stopView = await window.showAward(canvas, id, window.AWARD_PRINTS[id], { still, close: () => awardPopup.close() });
+        if (canvas.isConnected) stop = stopView;
+        else stopView();
+      } catch {
+        // The 3D view does not work on this device: show the photo
+        if (canvas.isConnected) place.innerHTML = `<img src="images/Awards/${id}.webp" alt="">`;
+      }
+    };
+    document.querySelectorAll("[data-award]").forEach((button) => {
+      button.onclick = () => openAward(button.dataset.award);
+    });
+    awardPopup.onclick = (event) => {
+      if (event.target === awardPopup || event.target.closest(".popup-close, .award-view img")) awardPopup.close();
+    };
+    awardPopup.onclose = () => {
+      stop?.();
+      stop = null;
+      place.replaceChildren();
+    };
+  }
 
   document.querySelectorAll('a[href*="#"]').forEach((link) => {
     link.addEventListener("click", () => {
@@ -1490,11 +1548,22 @@ function serviceWheel(wheel, signal, open) {
   };
 }
 
+// Loads a script once
+const scripts = {};
+const loadScript = (src) =>
+  (scripts[src] ??= new Promise((resolve, reject) => {
+    const script = Object.assign(document.createElement("script"), { src, onload: resolve, onerror: reject });
+    document.head.append(script);
+  }).catch((error) => {
+    delete scripts[src];
+    throw error;
+  }));
+
 /* ---------- Things arrive softly while the visitor scrolls ----------
    "wait" hides a thing until it is on the screen, "arrive" plays the animation
    (see style.css). If this does not work, everything is simply visible. */
 const ARRIVING = `.intro > *, .wheel-tabs button, .wheel-cards, .package-group > :first-child, .package,
-  .team > :not(ul), .person, .team-photos li, .two > :not(.intro), #bookingForm > *, .branch > h2, .branch > h3, .map, .map-foot, .strip,
+  .team > :not(ul), .person, .team-photos li, .awards li, .two > :not(.intro), #bookingForm > *, .branch > h2, .branch > h3, .map, .map-foot, .strip,
   .help-logo, .help-words > :not(ul), .chats li`;
 
 function bringIn(signal, skipSeen) {
