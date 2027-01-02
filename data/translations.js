@@ -237,7 +237,7 @@ window.TRANSLATIONS = {
   "Senior": { km: "មនុស្សវ័យចំណាស់", zh: "长者" },
   "{years} years": { km: "{years} ឆ្នាំ", zh: "{years} 岁" },
   "Your visit": { km: "ការមកពិនិត្យ", zh: "您的预约" },
-  "We will contact you to confirm the time.": { km: "យើងនឹងទាក់ទងអ្នកដើម្បីបញ្ជាក់ម៉ោង។", zh: "我们会联系您确认时间。" },
+  "We will contact you to confirm your appointment.": { km: "យើងនឹងទាក់ទងអ្នកដើម្បីបញ្ជាក់ការណាត់ជួបរបស់អ្នក។", zh: "我们会联系您确认您的预约。" },
   "What do you need?": { km: "តើអ្នកត្រូវការសេវាអ្វី?", zh: "您需要什么服务？" },
   "Please choose": { km: "សូមជ្រើសរើស", zh: "请选择" },
   "Hour": { km: "ម៉ោង", zh: "小时" },

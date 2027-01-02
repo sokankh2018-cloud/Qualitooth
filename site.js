@@ -297,7 +297,7 @@ function drawSite(content, preview) {
   const allPackages = packageGroups.flatMap((group) => group.packages);
 
   const serviceLink = (service) => `services.html#${service.id}`;
-  // In the menu the icon of a service shows on hover. Kid Patient has a rainbow in style.css
+  // The icon of a service: in the menu on hover, in the booking list always. Kid Patient has a rainbow in style.css
   const hoverIcon = ({ id }) =>
     SERVICE_ICONS[id] && id !== "kid-patient"
       ? `<svg class="service-icon" viewBox="-48 0 96 48" aria-hidden="true"><path class="stars" d="M-17 7q0 7 7 7q-7 0-7 7q0-7-7-7q7 0 7-7ZM-30 25q0 5 5 5q-5 0-5 5q0-5-5-5q5 0 5-5ZM-10 33q0 4 4 4q-4 0-4 4q0-4-4-4q4 0 4-4Z"/>${SERVICE_ICONS[id]}</svg>`
@@ -697,17 +697,17 @@ function drawSite(content, preview) {
           </div>
           <div class="form-end">
             <button class="button">${sendLabel}</button>
-            <p class="confirm-note"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.500 11.500a8 8 0 0 1-11.700 7.100L4 20l1.400-4.600A8 8 0 1 1 20.500 11.500Z"/><path d="m9 11.700 2.500 2.500 4.500-4.700"/></svg></i><span>${say("We will contact you to confirm the time.")}</span></p>
+            <p class="confirm-note"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.500 11.500a8 8 0 0 1-11.700 7.100L4 20l1.400-4.600A8 8 0 1 1 20.500 11.500Z"/><path d="m9 11.700 2.500 2.500 4.500-4.700"/></svg></i><span>${say("We will contact you to confirm your appointment.")}</span></p>
           </div>
         </form>`;
 
   /* The list of "What do you need?" in the colors of the website. The phone's own list is grey and
      cannot be styled. The real field stays under it, so the booking gets the same words as before. */
-  const choiceHtml = ({ name, picture, text, icon, drawing }, title = t(name)) => `
-              <li><button type="button" data-choice="${safe(en(name))}">
-                ${drawing ? `<svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true">${drawing}</svg>` : icon && !picture ? `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>` : `<img ${picture ? `src="${safe(picture)}"` : 'class="no-photo" src="images/Logo/tooth.svg"'} alt="" loading="lazy">`}
+  const choiceHtml = ({ id, name, picture, text, icon, drawing }, title = t(name)) => `
+              <li><button type="button" ${drawing ? `class="service-choice ${id}"` : ""} data-choice="${safe(en(name))}">
+                ${drawing ? "" : icon && !picture ? `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>` : `<img ${picture ? `src="${safe(picture)}"` : 'class="no-photo" src="images/Logo/tooth.svg"'} alt="" loading="lazy">`}
                 <span><b>${safe(title)}</b>${text ? `<small>${say(text)}</small>` : ""}</span>
-                <i aria-hidden="true"></i>
+                ${drawing ? hoverIcon({ id }) : ""}<i aria-hidden="true"></i>
               </button></li>`;
   const choicesHtml = (title, choices) => (choices ? `<h3>${say(title)}</h3><ul>${choices}</ul>` : "");
   const listPopup = (name, title, choices) => `
@@ -1326,14 +1326,17 @@ function drawSite(content, preview) {
       }
       place(Math.min(1, Math.max(0, way / (slide.clientWidth - knob.offsetWidth - 2 * knob.offsetTop))));
     });
-    slide.addEventListener("pointerup", () => {
+    slide.addEventListener("pointerup", (event) => {
       if (from === null) return;
-      if (go < 0.8) return letGo();
+      if (go < 0.15) moved = false; // the finger only shook a little: still a tap
+      if (go < 0.6) return letGo();
       from = null;
       slide.classList.remove("moving");
       place(1);
       moved = false;
-      slide.click(); // at the end: open the link
+      // At the end: open the link. An iPhone blocks a new tab after a slide, so a finger opens it in the same tab
+      if (event.pointerType === "mouse") slide.click();
+      else location.href = slide.href;
       moved = true; // the browser's own click after the slide must not open it again
       setTimeout(letGo, 900);
     });

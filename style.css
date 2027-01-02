@@ -107,14 +107,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .drop a { display: block; white-space: nowrap; padding: 9px 14px; border-radius: 14px; font-size: 16px; }
 .drop a:hover { background: var(--sand-light); color: var(--navy); }
 /* Kid Patient: a rainbow (50% transparent) with clouds and a sun on a light blue sky */
-.drop a[href="services.html#kid-patient"]:hover { background: #e6f3fd url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 43'%3E%3Cg fill='none' stroke-width='3.6' stroke-opacity='.5'%3E%3Ccircle cx='60' cy='43' r='37.0' stroke='%23ff595e'/%3E%3Ccircle cx='60' cy='43' r='33.4' stroke='%23ff9f1c'/%3E%3Ccircle cx='60' cy='43' r='29.8' stroke='%23ffe14d'/%3E%3Ccircle cx='60' cy='43' r='26.2' stroke='%235fd368'/%3E%3Ccircle cx='60' cy='43' r='22.6' stroke='%234da3ff'/%3E%3Ccircle cx='60' cy='43' r='19.0' stroke='%237a7cff'/%3E%3Ccircle cx='60' cy='43' r='15.4' stroke='%23c77dff'/%3E%3C/g%3E%3Cg fill='%23fff' stroke='%23b9cbd9'%3E%3Cpath d='M4 16a5 5 0 0 1 1-9.800A7 7 0 0 1 18 5a5.500 5.500 0 0 1 4 11Z' transform='translate(10 24)'/%3E%3Cpath d='M4 16a5 5 0 0 1 1-9.800A7 7 0 0 1 18 5a5.500 5.500 0 0 1 4 11Z' transform='translate(82 24)'/%3E%3C/g%3E%3Ccircle cx='89' cy='12' r='5.5' fill='%23ffc933'/%3E%3Cpath d='M96.2 12.0L98.6 12.0M94.1 17.1L95.8 18.8M89.0 19.2L89.0 21.6M83.9 17.1L82.2 18.8M81.8 12.0L79.4 12.0M83.9 6.9L82.2 5.2M89.0 4.8L89.0 2.4M94.1 6.9L95.8 5.2' stroke='%23ffb01f' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") right bottom / 110px 43px no-repeat; color: #2b4054; }
+.drop a[href="services.html#kid-patient"]:hover, .choice-list .kid-patient { background: #e6f3fd url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 43'%3E%3Cg fill='none' stroke-width='3.6' stroke-opacity='.5'%3E%3Ccircle cx='60' cy='43' r='37.0' stroke='%23ff595e'/%3E%3Ccircle cx='60' cy='43' r='33.4' stroke='%23ff9f1c'/%3E%3Ccircle cx='60' cy='43' r='29.8' stroke='%23ffe14d'/%3E%3Ccircle cx='60' cy='43' r='26.2' stroke='%235fd368'/%3E%3Ccircle cx='60' cy='43' r='22.6' stroke='%234da3ff'/%3E%3Ccircle cx='60' cy='43' r='19.0' stroke='%237a7cff'/%3E%3Ccircle cx='60' cy='43' r='15.4' stroke='%23c77dff'/%3E%3C/g%3E%3Cg fill='%23fff' stroke='%23b9cbd9'%3E%3Cpath d='M4 16a5 5 0 0 1 1-9.800A7 7 0 0 1 18 5a5.500 5.500 0 0 1 4 11Z' transform='translate(10 24)'/%3E%3Cpath d='M4 16a5 5 0 0 1 1-9.800A7 7 0 0 1 18 5a5.500 5.500 0 0 1 4 11Z' transform='translate(82 24)'/%3E%3C/g%3E%3Ccircle cx='89' cy='12' r='5.5' fill='%23ffc933'/%3E%3Cpath d='M96.2 12.0L98.6 12.0M94.1 17.1L95.8 18.8M89.0 19.2L89.0 21.6M83.9 17.1L82.2 18.8M81.8 12.0L79.4 12.0M83.9 6.9L82.2 5.2M89.0 4.8L89.0 2.4M94.1 6.9L95.8 5.2' stroke='%23ffb01f' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") right bottom / 110px 43px no-repeat; color: #2b4054; }
 /* The other services show their own icon (SERVICE_ICONS in site.js) in their own color.
    --blue is the color of the icon, --row the background. 50% makes it transparent */
 .drop a { position: relative; }
-.drop a[href="services.html#general-service"] { --blue: #1f8a7d; --row: #c9eee8; }
-.drop a[href="services.html#implant"] { --blue: #6a5bb8; --row: #ded8f7; }
-.drop a[href="services.html#ortho"] { --blue: #cc5570; --row: #fbd3dc; }
-.drop a[href="services.html#crown"] { --blue: #b3780f; --row: #fbe3a8; }
+.drop a[href="services.html#general-service"], .choice-list .general-service { --blue: #1f8a7d; --row: #c9eee8; }
+.drop a[href="services.html#implant"], .choice-list .implant { --blue: #6a5bb8; --row: #ded8f7; }
+.drop a[href="services.html#ortho"], .choice-list .ortho { --blue: #cc5570; --row: #fbd3dc; }
+.drop a[href="services.html#crown"], .choice-list .crown { --blue: #b3780f; --row: #fbe3a8; }
 .drop a:has(.service-icon):hover { background: color-mix(in srgb, var(--row) 50%, transparent); color: #2b4054; }
 .drop .service-icon { position: absolute; right: 10px; top: calc(50% - 19px); width: 76px; height: 38px; fill: none; stroke: var(--blue); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; pointer-events: none; }
 .drop a:hover .service-icon { opacity: 1; }
@@ -426,8 +426,11 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .map-empty { background: var(--sand-light); display: grid; place-content: center; justify-items: center; gap: 18px; }
 .map-empty img { width: 90px; }
 .map-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-top: 26px; }
-.branch-phone { display: block; }
+.branch-phone { display: block; font-size: 1.22em; font-weight: 700; line-height: 1.5; }
 .branch-phone a { display: inline-block; padding: 8px 0; white-space: nowrap; }
+@media (min-width: 701px) and (max-width: 960px) {
+  .branch-phone a { padding: 2px 0; }
+}
 .map-foot b { color: var(--navy); }
 /* Maps: the slide button above each map. The visitor slides the blue part to the right, and Google Maps opens.
    --go is the place of the blue part, from 0 to 1 (see site.js) */
@@ -504,7 +507,7 @@ dialog pre { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wra
 .choice-list ul:first-child { margin-top: 14px; }
 .choice-list svg { flex: none; width: 50px; height: 50px; padding: 11px; border-radius: 14px; background: var(--white); fill: none; stroke: var(--blue); stroke-width: 1.7; stroke-linejoin: round; }
 /* site.js has the drawings of the services (SERVICE_ICONS) */
-.choice-list .service-icon { padding: 5px; stroke-width: 2.2; stroke-linecap: round; }
+.choice-list .service-icon { width: 96px; height: 48px; padding: 0; border-radius: 0; background: none; stroke-width: 2.2; stroke-linecap: round; }
 .service-icon .tint { fill: color-mix(in srgb, var(--blue) 22%, white); }
 .service-icon .white { fill: var(--white); }
 .service-icon .gap { stroke: var(--white); stroke-width: 7; }
@@ -515,8 +518,23 @@ dialog pre { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wra
 .choice-list i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--silver); background: var(--white); transition: background 0.2s, border-color 0.2s; }
 .choice-list i::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border: solid var(--white); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .choice-list button:active { transform: scale(0.98); }
-.choice-list [aria-pressed="true"] { background: color-mix(in srgb, var(--blue) 16%, white); border-color: var(--blue); }
+.choice-list [aria-pressed="true"] { background-color: color-mix(in srgb, var(--blue) 16%, white); border-color: var(--blue); }
 .choice-list [aria-pressed="true"] i { background: var(--navy); border-color: var(--navy); }
+/* The cards of the services look like the menu on hover: their own color and picture, always shown.
+   The colors (--blue and --row) are next to the menu colors above */
+.choice-list .service-choice { min-height: 76px; padding: 10px 16px 10px 18px; background-color: color-mix(in srgb, var(--row) 50%, white); }
+.choice-list .kid-patient { --blue: #2f7fc2; --row: #cde7fb; background-position: right 50px bottom; background-size: 133px 52px; }
+.kid-patient span { margin-right: 130px; }
+.service-choice .stars { fill: var(--blue); stroke: none; opacity: 0.45; }
+.choice-list .service-choice i { border-color: color-mix(in srgb, var(--blue) 55%, white); }
+.choice-list .service-choice[aria-pressed="true"] { background-color: var(--row); border-color: var(--blue); box-shadow: 0 6px 16px #18263326; }
+.choice-list .service-choice[aria-pressed="true"] i { background: var(--blue); border-color: var(--blue); }
+@media (max-width: 420px) {
+  .choice-list .service-choice { padding-left: 14px; gap: 8px; }
+  .choice-list .service-icon { width: 80px; height: 40px; }
+  .choice-list .kid-patient { background-position: right 46px bottom; background-size: 110px 43px; }
+  .kid-patient span { margin-right: 104px; }
+}
 
 /* ---------- Booking form ---------- */
 #bookingForm { container-type: inline-size; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: clamp(22px, 3.4vw, 38px); background: var(--white); border: 1px solid var(--line); box-shadow: 0 24px 54px #18263324; }
@@ -548,9 +566,9 @@ dialog pre { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wra
 .form-end { display: grid; gap: 12px; }
 .form-end .button { gap: 10px; width: 100%; min-height: 58px; font-size: 18px; }
 .form-end .button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.form-end .confirm-note { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 16px; border: 1.5px solid var(--sand); border-radius: 18px; background: var(--sand-light); color: #2b4054; font-size: clamp(14px, 3.8vw, 17px); font-weight: 700; line-height: 1.35; text-align: left; }
-.confirm-note i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #2b4054; color: var(--white); }
-.confirm-note svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.form-end .confirm-note { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 16px; border: 1.5px solid var(--sand); border-radius: 18px; background: var(--sand-light); color: #e2c30e; font-size: clamp(14px, 3.8vw, 17px); font-weight: 800; line-height: 1.35; text-align: left; }
+.confirm-note i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fde321; color: var(--white); }
+.confirm-note svg { width: 23px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .confirm-note span { text-wrap: balance; }
 @media (max-width: 600px) {
   .form-part { grid-template-columns: minmax(0, 1fr); gap: 12px 16px; }
@@ -694,7 +712,10 @@ a.chat:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
   /* the titles in the form, next to the smaller titles */
   #bookingForm .form-title { font-size: 17px; }
   /* small words, but still enough room for the finger */
-  .intro .text-link, .branch-phone a { padding-block: 14px; }
+  .intro .text-link { padding-block: 14px; }
+  .branch-phone { margin-top: 3px; font-size: clamp(16px, 4.4vw, 19px); line-height: 1.4; }
+  .branch-phone a { position: relative; padding: 0; }
+  .branch-phone a::after { content: ""; position: absolute; inset: -11px 0; }
 
   /* less empty space above and under each topic */
   .section, .long-part { padding-block: 24px 36px; }
