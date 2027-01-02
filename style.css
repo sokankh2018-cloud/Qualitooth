@@ -262,7 +262,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .service-photo > img { width: 100%; height: 100%; object-fit: cover; }
 .service-photo span { position: absolute; right: 24px; bottom: -30px; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: var(--white); box-shadow: 0 6px 16px #2b405422; }
 .service-photo span > * { width: 48px; height: 48px; }
-.service-card :is(h2, h4) { margin: 0; padding: 32px 28px 18px; font-size: 42px; line-height: 1.15; letter-spacing: -0.02em; color: #2b4054; overflow-wrap: anywhere; }
+.service-card :is(h2, h4) { margin: 0; padding: 32px 28px 18px; font-size: 36px; line-height: 1.15; letter-spacing: -0.02em; color: #2b4054; overflow-wrap: anywhere; }
 .see-more { display: flex; align-items: center; justify-content: center; gap: 8px; margin: auto 28px 0; padding: 15px 0 19px; border-top: 1px solid var(--sand); color: #4a667f; font-weight: 700; }
 .see-more .chevron, .wheel-buttons .chevron { transform: rotate(-90deg); }
 .see-more:focus-visible { outline-offset: -4px; border-radius: 12px; }
@@ -788,7 +788,7 @@ a.chat:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
   .service-card { border-radius: 22px; }
   .service-photo span { right: 16px; bottom: -20px; width: 52px; height: 52px; }
   .service-photo span > * { width: 34px; height: 34px; }
-  .service-card :is(h2, h4) { padding: 22px 18px 12px; font-size: 29px; }
+  .service-card :is(h2, h4) { padding: 22px 18px 12px; font-size: 25px; }
   .see-more { margin-inline: 18px; padding: 12px 0 14px; font-size: 14px; }
   .wheel-buttons { gap: 18px; }
   .wheel-buttons button { width: 44px; height: 44px; }
@@ -855,7 +855,7 @@ a.chat:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
    negative space between the letters. */
 html:lang(km) body { line-height: 1.85; overflow-wrap: break-word; }
 html:lang(km) :is(h1, h2, h3, h4, h5) { line-height: 1.5; letter-spacing: 0; }
-html:lang(km) .service-card :is(h2, h4) { padding-top: 26px; font-size: 32px; line-height: 1.5; }
+html:lang(km) .service-card :is(h2, h4) { padding-top: 26px; font-size: 28px; line-height: 1.5; }
 html:lang(km) .hero h1 { top: 5%; font-size: 3.4cqw; line-height: 1.25; letter-spacing: 0; }
 html:lang(km) .hero h1 small { line-height: 1.4; }
 html:lang(km) :is(.button, .person b) { line-height: 1.6; }
@@ -871,7 +871,7 @@ html:lang(zh) .hero h1 { line-height: 1.25; }
 @media (max-width: 700px) {
   html:lang(km) .hero h1 { top: 2%; font-size: clamp(17px, 6cqw, 34px); }
   html:lang(km) .hero-note { line-height: 1.6; }
-  html:lang(km) .hero-note > span { font-size: 1.15em; }  html:lang(km) .service-card :is(h2, h4) { padding-top: 18px; font-size: 23px; }
+  html:lang(km) .hero-note > span { font-size: 1.15em; }  html:lang(km) .service-card :is(h2, h4) { padding-top: 18px; font-size: 21px; }
 }
 
 /* ---------- Hover: only colors and shadows here, movement is below ---------- */
