@@ -346,7 +346,7 @@ At Qualitooth, kids love us; adults trust us!`,
     photosText: "A few moments from our clinic.",
     helpTitle: "How can we help?",
     helpText: "Chat with us now so we can assist you.",
-    branchHours: "Operation hour: 8:00AM - 7:00PM", // under each map
+    branchHours: "Open Daily: 8:00AM - 7:00PM", // under each map
     booking: "Tell us when you would like to come. We will reply to confirm the time.",
     readyTitle: "Ready for your visit?",
     readyText: "Choose a day and a time that work for you.",
