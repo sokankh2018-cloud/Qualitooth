@@ -412,7 +412,10 @@ window.realPackages = (groups) =>
     packages: group.packages.map((item) => {
       const first = window.SITE.packageGroups.flatMap((other) => other.packages).find((other) => other.id === item.id);
       const empty = !item.price && !item.includes.length && !item.picture;
-      return first && empty ? { ...first, name: item.name } : item;
+      // The first Khmer names of the Family packages, when they are still saved, show the new words and 1, 2, 3
+      const km = item.name.km?.replace(/^កញ្ចប់គ្រួសារ ([១-៣])$/, (all, digit) => `កញ្ចប់ប៉ាម៉ាក់កូន${"០១២៣".indexOf(digit)}`);
+      const name = km ? { ...item.name, km } : item.name;
+      return { ...(first && empty ? first : item), name };
     }),
   }));
 

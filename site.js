@@ -255,9 +255,9 @@ function drawSite(content, preview) {
      A text from data/content.js is only English: its Khmer and Chinese words are
      in data/translations.js. The visitor's choice is kept for the next page. */
   const languages = {
-    km: { label: "ខ្មែរ", short: "KH", html: "km", map: "km" },
+    km: { label: "ខ្មែរ", short: "ខ្មែរ", html: "km", map: "km" },
     en: { label: "English", short: "EN", html: "en", map: "en" },
-    zh: { label: "中文", short: "CN", html: "zh-Hans", map: "zh-CN" },
+    zh: { label: "中文", short: "中文", html: "zh-Hans", map: "zh-CN" },
   };
   // The full name on a computer, the short name on a phone (see style.css)
   const languageName = ({ label, short }) => `<span class="full-name">${label}</span><span class="short-name">${short}</span>`;
@@ -275,6 +275,8 @@ function drawSite(content, preview) {
     return text.replace(/\{(\w+)\}/g, (all, key) => fill[key] ?? all);
   };
   const say = (english, fill) => safe(t(english, fill));
+  // A title: the same words, but in Khmer without the full stop at the end
+  const sayTitle = (english) => say(english).replace(/\s*។\s*$/, "");
   const gap = lang === "zh" ? "" : " "; // Chinese has no space between sentences
   // A longer text: an empty line in it starts a new paragraph. It goes inside a <p>
   const paragraphs = (text, fill) => say(text, fill).trim().split(/\n\s*\n/).join("</p><p>").replaceAll("\n", "<br>");
@@ -503,14 +505,23 @@ function drawSite(content, preview) {
                 ${rows.join("")}${list(left, ({ thing }) => includedHtml(thing))}
               </ul>`;
   };
+  // In the pop-up the word "Package" is small, and the rest of the name is in capitals (see style.css)
+  const popupName = (item) => say(item.name).replace(/ Package$|套餐/, "<small>$&</small>").replace(/^(កញ្ចប់)(.+)/, "$1<span>$2</span>");
+  // "1 year dental care for one person." is only "1 year dental care." here
+  const popupText = (item) => say(en(item.text).startsWith("1 year dental care") ? "1 year dental care." : item.text);
   const packagePopup = (item) => `
           <dialog class="package-popup" id="${item.id}-popup" aria-labelledby="${item.id}-title">
             <button class="popup-close" aria-label="${say("Close")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
             ${item.picture ? `<img src="${safe(item.picture)}" alt="" loading="lazy">` : ""}
             <div class="popup-words">
-              <h2 id="${item.id}-title">${say(item.name)}</h2>
-              <span class="package-price">${item.price ? priceWords(item.price) : say("Ask for price")}</span>
-              <p>${say(item.text)}</p>
+              <div class="popup-head">
+                <div>
+                  <h2 id="${item.id}-title">${popupName(item)}</h2>
+                  <span class="package-price">${item.price ? priceWords(item.price) : say("Ask for price")}</span>
+                </div>
+                <img src="images/Packages/transferable-${lang === "km" ? "km" : "en"}.webp" alt="${say("Transferable")}">
+              </div>
+              <p>${popupText(item)}</p>
               ${
                 packagePrices.packages.includes(item.id)
                   ? pricesHtml(item)
@@ -523,7 +534,7 @@ function drawSite(content, preview) {
           </dialog>`;
 
   const packagesHtml = (h, small) => `
-          ${en(texts.packagesNote) ? `<p class="packages-note">${say(texts.packagesNote)}</p>` : ""}
+          ${en(texts.packagesNote) ? `<p class="packages-note">${sayTitle(texts.packagesNote)}</p>` : ""}
           ${list(
             packageGroups,
             (group) => `
@@ -715,7 +726,7 @@ function drawSite(content, preview) {
           </div>
           <div class="form-end">
             <button class="button">${sendLabel}</button>
-            <p class="confirm-note"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.500 11.500a8 8 0 0 1-11.700 7.100L4 20l1.400-4.600A8 8 0 1 1 20.500 11.500Z"/><path d="m9 11.700 2.500 2.500 4.500-4.700"/></svg></i><span>${say("We will contact you to confirm your appointment.")}</span></p>
+            <p class="confirm-note"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.500 11.500a8 8 0 0 1-11.700 7.100L4 20l1.400-4.600A8 8 0 1 1 20.500 11.500Z"/><path d="m9 11.700 2.500 2.500 4.500-4.700"/></svg></i><span>${sayTitle("We will contact you to confirm your appointment.")}</span></p>
           </div>
         </form>`;
 
@@ -863,7 +874,7 @@ function drawSite(content, preview) {
         <canvas class="flag flag-left" data-flag="cambodia" aria-hidden="true"></canvas>
         <canvas class="flag flag-right" data-flag="germany" aria-hidden="true"></canvas>
         <div class="hero-big" aria-hidden="true">${styled("big", safe(home.big))}</div>
-        <h1><small>${styled("small", say(home.noteTitle))}</small> ${styled("title", say(home.text))}</h1>
+        <h1><small>${styled("small", sayTitle(home.noteTitle))}</small> ${styled("title", sayTitle(home.text))}</h1>
         <i class="hero-shadow shadow-left"></i>
         <i class="hero-shadow shadow-right"></i>
         <img class="hero-image" src="${safe(home.image)}" alt="" fetchpriority="high">
@@ -871,7 +882,7 @@ function drawSite(content, preview) {
           <a class="button light" href="booking.html">${say("Book Appointment")}</a>
           <a class="button line" href="services.html">${say("See prices")}</a>
         </div>
-        <p class="hero-note"><b>${styled("noteTitle", say(home.small))}</b> <span>${styled("text", say(home.title))}</span></p>
+        <p class="hero-note"><b>${styled("noteTitle", sayTitle(home.small))}</b> <span>${styled("text", say(home.title))}</span></p>
       </div></section>
 
       <section class="long tone-care" id="dental-care">
