@@ -161,6 +161,7 @@ window.TRANSLATIONS = {
   "1 year dental care.": { km: "ការថែទាំធ្មេញរយៈពេល ១ ឆ្នាំ។", zh: "一年牙科护理。" },
   "Transferable": { km: "អាចផ្ទេរបាន", zh: "可转让" },
   "Full Price": { km: "តម្លៃពេញ", zh: "原价" },
+  "You get": { km: "ទទួលបាន", zh: "您获得" },
   "Free": { km: "Free", zh: "免费" },
   "Ask us what is included.": { km: "សូមសាកសួរយើងអំពីសេវាដែលមានក្នុងកញ្ចប់។", zh: "请向我们咨询套餐内容。" },
   "Ask for price": { km: "សូមសួរតម្លៃ", zh: "请咨询价格" },

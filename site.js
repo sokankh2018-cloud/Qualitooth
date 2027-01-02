@@ -474,7 +474,7 @@ function drawSite(content, preview) {
   // "Scaling x2": the x2 stands at the end of the line
   const includedHtml = (thing) => {
     const [, treatment, count] = t(thing).match(/^(.+) (x\d+)$/) || [];
-    return count ? `<li><span>${safe(treatment)}</span><b>${count}</b></li>` : `<li>${say(thing)}</li>`;
+    return count ? `<li><span>${safe(treatment)}</span><b>${count}</b></li>` : `<li><span>${say(thing)}</span></li>`;
   };
   /* The card has the words on the left and the picture on the right. A click on the card opens the
      pop-up with the clear picture and everything that is included. */
@@ -498,15 +498,19 @@ function drawSite(content, preview) {
       const index = left.findIndex(({ parts }) => parts[1]?.toLowerCase() === service.name.en.toLowerCase());
       const count = index < 0 ? "" : left.splice(index, 1)[0].parts[2];
       const value = service.gives || count;
-      return value ? `<li><span>${say(service.name)}</span><small>${safe(service.price)}</small><b>${say(value)}</b></li>` : "";
+      return value ? `<li><span>${say(service.name)}</span><small>${safe(service.price)}</small><b${en(value).includes("%") ? ' class="part"' : ""}>${say(value)}</b></li>` : "";
     });
-    return `<ul class="includes with-price">
-                <li><b>${say("Services")}</b><small><b>${say("Full Price")}</b></small><i></i></li>
-                ${rows.join("")}${list(left, ({ thing }) => includedHtml(thing))}
+    return rows.join("") + list(left, ({ thing }) => includedHtml(thing));
+  };
+  const includesHtml = (item) => {
+    const withPrice = packagePrices.packages.includes(item.id);
+    return `<ul class="includes">
+                <li><b>${say("Services")}</b>${withPrice ? `<small>${say("Full Price")}</small>` : ""}<b>${say("You get")}</b></li>
+                ${withPrice ? pricesHtml(item) : list(item.includes, includedHtml)}
               </ul>`;
   };
   // In the pop-up the word "Package" is small, and the rest of the name is in capitals (see style.css)
-  const popupName = (item) => say(item.name).replace(/ Package$|套餐/, "<small>$&</small>").replace(/^(កញ្ចប់)(.+)/, "$1<span>$2</span>");
+  const popupName = (item) => say(item.name).replace(/ Package$|套餐/, "<small>$&</small>");
   // "1 year dental care for one person." is only "1 year dental care." here
   const popupText = (item) => say(en(item.text).startsWith("1 year dental care") ? "1 year dental care." : item.text);
   const packagePopup = (item) => `
@@ -523,14 +527,12 @@ function drawSite(content, preview) {
               </div>
               <p>${popupText(item)}</p>
               ${
-                packagePrices.packages.includes(item.id)
-                  ? pricesHtml(item)
-                  : item.includes.length
-                    ? `<ul class="includes">${list(item.includes, includedHtml)}</ul>`
-                    : `<p class="soon">${say("Ask us what is included.")}</p>`
+                packagePrices.packages.includes(item.id) || item.includes.length
+                  ? includesHtml(item)
+                  : `<p class="soon">${say("Ask us what is included.")}</p>`
               }
-              <div class="popup-book"><a class="button" href="${bookLink(en(item.name))}" aria-label="${say("Book {what}", { what: t(item.name) })}">${say("Book")}</a></div>
             </div>
+            <div class="popup-book"><a class="button" href="${bookLink(en(item.name))}" aria-label="${say("Book {what}", { what: t(item.name) })}">${say("Book")}</a></div>
           </dialog>`;
 
   const packagesHtml = (h, small) => `
@@ -1040,7 +1042,22 @@ function drawSite(content, preview) {
 
   /* ---------- Packages: the pop-up ----------
      The menu links to a package, for example packages.html#single, also open it. */
-  const openPackage = (id) => document.getElementById(`${id}-popup`)?.showModal();
+  // Long words get smaller until they fit in one line. Words that are far too long go to a second line
+  const fitLines = () => {
+    const lines = ".popup-head h2, .popup-words > p, .includes li > :first-child, .includes li:first-child > *";
+    document.querySelectorAll(".package-popup[open]").forEach((popup) => popup.querySelectorAll(lines).forEach((line) => {
+      line.removeAttribute("style");
+      const tooLong = () => line.scrollWidth > line.clientWidth;
+      for (let size = parseFloat(getComputedStyle(line).fontSize); tooLong() && size > 9; ) line.style.fontSize = `${(size -= 0.25)}px`;
+      if (tooLong()) line.style.cssText = "white-space: normal";
+    }));
+  };
+  window.addEventListener("resize", fitLines, { signal });
+  document.fonts.addEventListener("loadingdone", fitLines, { signal });
+  const openPackage = (id) => {
+    document.getElementById(`${id}-popup`)?.showModal();
+    fitLines();
+  };
   document.querySelectorAll("[data-package]").forEach((button) => {
     button.onclick = () => openPackage(button.dataset.package);
   });
