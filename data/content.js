@@ -250,6 +250,27 @@ window.SITE = {
     },
   ],
 
+  /* ---------- FULL PRICES OF THE PACKAGES ----------
+     The list in the pop-up of each package here. The "x2" comes from "includes" above:
+     the English name must be the same there. "gives" is the same for every package. */
+  packagePrices: {
+    packages: ["single", "double", "family-1", "family-2", "family-3"],
+    services: [
+      { name: { en: "Scaling", km: "សម្អាតធ្មេញ", zh: "洗牙" }, price: "$20 - $30" },
+      { name: { en: "Filling", km: "ប៉ះធ្មេញ", zh: "补牙" }, price: "$20 - $30" },
+      { name: { en: "Sealant", km: "បិតស្រទាប់ការពារធ្មេញស្រុក", zh: "窝沟封闭" }, price: "$20" },
+      { name: { en: "Fluoride Application", km: "បន្ថែមសារធាតុក្លុយអរដល់ធ្មេញ", zh: "涂氟" }, price: "$20" },
+      { name: { en: "Check Up and Consultation", km: "ពិនិត្យ និងពិគ្រោះជំងឺ", zh: "检查与咨询" }, price: "$10", gives: "Free" },
+      { name: { en: "PA. X-ray", km: "ថតហ្វីលតូច", zh: "根尖 X 光（PA）" }, price: "$5", gives: "Free" },
+      { name: { en: "Root Canal Treatment", km: "ព្យាបាលរន្ធឬសធ្មេញ", zh: "根管治疗" }, price: "$40 - $120", gives: "10%" },
+      { name: { en: "Prosthesis", km: "ស្រោមធ្មេញសិប្បនិម្មិត", zh: "义齿修复" }, price: "$150 - $500", gives: "10%" },
+      { name: { en: "Cosmetics", km: "កែសម្ផស្សធ្មេញ", zh: "牙齿美容" }, price: "$20 - $200", gives: "10%" },
+      { name: { en: "Surgery", km: "វះកាត់", zh: "手术" }, price: "$120 - $200", gives: "10%" },
+      { name: { en: "X-ray", km: "ថតកាំរស្មីអ៊ិច", zh: "X 光" }, price: "$5 - $20", gives: "50%" },
+      { name: { en: "CBCT", km: "ថតស្កេន", zh: "CBCT 三维扫描" }, price: "$45", gives: "50%" },
+    ],
+  },
+
   /* ---------- 5. DOCTOR AND DENTIST ----------
      Put the photos in the images folder, for example "images/dr-dara.jpg".
      Copy a line to add a person. Delete a line to remove one. */

@@ -158,6 +158,8 @@ window.TRANSLATIONS = {
   "Fluoride application": { km: "បន្ថែមសារធាតុក្លុយអរដល់ធ្មេញ", zh: "涂氟" },
   "Extraction": { km: "ដកធ្មេញ", zh: "拔牙" },
   "Panoramic X-ray": { km: "ថតហ្វីលធំ", zh: "全景 X 光" },
+  "Full Price": { km: "តម្លៃពេញ", zh: "原价" },
+  "Free": { km: "Free", zh: "免费" },
   "Ask us what is included.": { km: "សូមសាកសួរយើងអំពីសេវាដែលមានក្នុងកញ្ចប់។", zh: "请向我们咨询套餐内容。" },
   "Ask for price": { km: "សូមសួរតម្លៃ", zh: "请咨询价格" },
   "Book": { km: "កក់", zh: "预约" },

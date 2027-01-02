@@ -349,15 +349,32 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* The pop-up of a package */
 .package-popup { width: min(460px, 100% - 32px); padding: 0; overscroll-behavior: contain; }
 .package-popup img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 30%; }
-.popup-words { display: flex; flex-direction: column; padding: 24px 28px 28px; color: var(--grey); }
+.popup-words { display: flex; flex-direction: column; padding: 24px 28px 0; color: var(--grey); }
 .popup-words h2 { font-size: 26px; color: #2b4054; }
 .popup-words .package-price { margin-top: 6px; font-size: 30px; color: #2b4054; }
 .popup-words p { margin-top: 6px; }
 .popup-close { position: absolute; z-index: 1; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--white); color: #2b4054; box-shadow: 0 4px 14px #18263333; }
 .popup-close svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.includes { margin: 16px 0 24px; }
+.includes { margin: 16px 0 20px; }
 .includes li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--sand); }
 .includes b { flex: none; color: var(--navy); font-variant-numeric: tabular-nums; }
+/* With full prices: the price stands before the "x2" */
+.with-price li { align-items: baseline; }
+.with-price li > :first-child { flex: 1; }
+.with-price small { flex: none; font-size: 0.9em; }
+.with-price li > :last-child { flex: none; width: 42px; text-align: right; }
+@media (min-width: 701px) {
+  .package-popup:has(.with-price) img { max-height: 30vh; }
+}
+@media (max-width: 700px) {
+  .with-price { font-size: clamp(13px, 3.9vw, 17px); }
+  .with-price li { gap: 8px; }
+  .with-price li > :last-child { width: 36px; }
+}
+/* The close and Book buttons stay in place while the list scrolls. The list fades above Book */
+.package-popup .popup-close { position: sticky; margin: 14px 14px -58px auto; }
+.popup-book { position: sticky; bottom: 0; margin-inline: -28px; padding: 12px 28px 28px; background: var(--white); box-shadow: 0 -12px 16px var(--white); }
+.popup-book .button { width: 100%; }
 
 /* ---------- Doctor and dentist: the card from "Asset 5.png" ---------- */
 .team { padding-top: 40px; }

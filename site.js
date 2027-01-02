@@ -487,6 +487,22 @@ function drawSite(content, preview) {
                   <a class="button small" href="${bookLink(en(item.name))}" aria-label="${say("Book {what}", { what: t(item.name) })}">${say("Book")}</a>
                 </div>
               </li>`;
+  /* The list with full prices in the pop-up, from packagePrices in data/content.js.
+     A treatment that the admin adds to a package, and that has no full price, stands at the end */
+  const { packagePrices } = window.SITE;
+  const pricesHtml = (item) => {
+    const left = item.includes.map((thing) => ({ thing, parts: en(thing).match(/^(.+) (x\d+)$/) || [] }));
+    const rows = packagePrices.services.map((service) => {
+      const index = left.findIndex(({ parts }) => parts[1]?.toLowerCase() === service.name.en.toLowerCase());
+      const count = index < 0 ? "" : left.splice(index, 1)[0].parts[2];
+      const value = service.gives || count;
+      return value ? `<li><span>${say(service.name)}</span><small>${safe(service.price)}</small><b>${say(value)}</b></li>` : "";
+    });
+    return `<ul class="includes with-price">
+                <li><b>${say("Services")}</b><small><b>${say("Full Price")}</b></small><i></i></li>
+                ${rows.join("")}${list(left, ({ thing }) => includedHtml(thing))}
+              </ul>`;
+  };
   const packagePopup = (item) => `
           <dialog class="package-popup" id="${item.id}-popup" aria-labelledby="${item.id}-title">
             <button class="popup-close" aria-label="${say("Close")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -496,11 +512,13 @@ function drawSite(content, preview) {
               <span class="package-price">${item.price ? priceWords(item.price) : say("Ask for price")}</span>
               <p>${say(item.text)}</p>
               ${
-                item.includes.length
-                  ? `<ul class="includes">${list(item.includes, includedHtml)}</ul>`
-                  : `<p class="soon">${say("Ask us what is included.")}</p>`
+                packagePrices.packages.includes(item.id)
+                  ? pricesHtml(item)
+                  : item.includes.length
+                    ? `<ul class="includes">${list(item.includes, includedHtml)}</ul>`
+                    : `<p class="soon">${say("Ask us what is included.")}</p>`
               }
-              <a class="button" href="${bookLink(en(item.name))}" aria-label="${say("Book {what}", { what: t(item.name) })}">${say("Book")}</a>
+              <div class="popup-book"><a class="button" href="${bookLink(en(item.name))}" aria-label="${say("Book {what}", { what: t(item.name) })}">${say("Book")}</a></div>
             </div>
           </dialog>`;
 
